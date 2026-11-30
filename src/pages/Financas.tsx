@@ -23,19 +23,21 @@ import ConfirmDeleteDialog from '@/components/ConfirmDeleteDialog';
 import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
 import { MusicianReceiptActions } from '@/components/MusicianReceiptActions';
+import { toast as notify } from 'sonner';
 
 const Financas = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const {
     shows, showMusicians, setMusicianPaid, deleteShowMusician, setShowSettled, expenses, fixedExpenses, incomes, saveFixedExpense, updateShow,
-    generalExpenses, piggyBanks, goalMovements,
+    generalExpenses, piggyBanks, goalMovements, deleteFixedExpense, setFixedExpenseActive,
     addGeneralExpense, updateGeneralExpense, deleteGeneralExpense,
     addPiggyBank, addToPiggyBank, withdrawFromPiggyBank, deletePiggyBank,
   } = useFinancialData();
 
   const [musicianToDelete, setMusicianToDelete] = useState<ShowMusician | null>(null);
-  const [pendingDelete, setPendingDelete] = useState<{ kind: 'expense' | 'piggy'; id: string; nome: string } | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<{ kind: 'expense' | 'piggy' | 'fixed'; id: string; nome: string } | null>(null);
+  const [busyFixedId, setBusyFixedId] = useState<string | null>(null);
   const [showFixedForm, setShowFixedForm] = useState(false);
   const [editingPayment, setEditingPayment] = useState<Show | undefined>();
   const [editingFixed, setEditingFixed] = useState<FixedExpense | undefined>();
@@ -59,8 +61,14 @@ const Financas = () => {
   return (
     <div className="finance-page space-y-6">
       <ConfirmDeleteDialog open={!!musicianToDelete} itemName={musicianToDelete ? `o cachê de ${musicianToDelete.name}` : undefined} description={musicianToDelete?.paid ? 'Este cachê está pago: o valor será retirado das despesas do mês e do show.' : 'Esta ação não pode ser desfeita.'} onCancel={() => setMusicianToDelete(null)} onConfirm={async () => { const m = musicianToDelete; setMusicianToDelete(null); if (m && await deleteShowMusician(m)) toast({ title: 'Cachê excluído', description: m.paid ? 'Valor retirado das despesas.' : undefined }); }} />
-      <ConfirmDeleteDialog open={!!pendingDelete} itemName={pendingDelete?.nome} onCancel={() => setPendingDelete(null)} onConfirm={async () => {
+      <ConfirmDeleteDialog open={!!pendingDelete} itemName={pendingDelete?.nome} description={pendingDelete?.kind === 'fixed' ? 'Esta despesa fixa será removida permanentemente. Os lançamentos históricos já registrados serão preservados. Esta ação não pode ser desfeita.' : undefined} onCancel={() => setPendingDelete(null)} onConfirm={async () => {
         const item = pendingDelete; setPendingDelete(null); if (!item) return;
+        if (item.kind === 'fixed') {
+          setBusyFixedId(item.id);
+          try { if (await deleteFixedExpense(item.id)) notify.success('Despesa fixa excluída com sucesso'); }
+          finally { setBusyFixedId(null); }
+          return;
+        }
         const ok = item.kind === 'expense' ? await deleteGeneralExpense(item.id) : await deletePiggyBank(item.id);
         if (ok !== false) toast({ title: item.kind === 'expense' ? "Gasto removido" : "Cofrinho removido" });
       }} />
@@ -224,11 +232,20 @@ const Financas = () => {
             <div className="space-y-3">
               {fixedExpenses.map(exp => (
                 <div key={exp.id} className="flex flex-wrap items-center justify-between gap-3 p-4 bg-secondary rounded-lg">
-                  <div>
+                  <div className="min-w-0">
                     <p className="font-medium">{exp.description}</p>
                     <p className="text-sm text-muted-foreground">Vence dia {exp.dueDay} • {exp.active === false ? 'Inativa' : 'Ativa'}</p>
                   </div>
-                  <div className="flex items-center gap-2"><span className="text-lg font-semibold text-destructive">{formatCurrency(exp.amount)}</span><Button size="icon" variant="ghost" aria-label={`Editar ${exp.description}`} onClick={() => { setEditingFixed(exp); setShowFixedForm(true); }}><Edit className="h-4 w-4" /></Button></div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-lg font-semibold text-destructive">{formatCurrency(exp.amount)}</span>
+                    <Button size="icon" variant="ghost" disabled={busyFixedId === exp.id} title="Editar despesa fixa" aria-label={`Editar ${exp.description}`} onClick={() => { setEditingFixed(exp); setShowFixedForm(true); }}><Edit className="h-4 w-4" /></Button>
+                    <Switch checked={exp.active !== false} disabled={busyFixedId === exp.id} aria-label={`Ativar ou desativar ${exp.description}`} onCheckedChange={async active => {
+                      setBusyFixedId(exp.id);
+                      try { if (await setFixedExpenseActive(exp.id, active)) notify.success(active ? 'Despesa fixa ativada' : 'Despesa fixa desativada'); }
+                      finally { setBusyFixedId(null); }
+                    }} />
+                    <Button size="icon" variant="ghost" className="text-destructive" disabled={busyFixedId === exp.id} title="Excluir despesa fixa" aria-label={`Excluir despesa fixa ${exp.description}`} onClick={() => setPendingDelete({ kind: 'fixed', id: exp.id, nome: exp.description })}><Trash2 className="h-4 w-4" /></Button>
+                  </div>
                 </div>
               ))}
             </div>

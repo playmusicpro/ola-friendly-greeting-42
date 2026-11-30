@@ -609,6 +609,19 @@ export function useFinancialData() {
       else await req(supabase.from('fixed_expenses').insert(payload));
     }, 'fixed_expenses');
 
+  const setFixedExpenseActive = (id: string, active: boolean) =>
+    run('alterar status da despesa fixa', async (ownerId) => {
+      await req(supabase.from('fixed_expenses').update({ ativo: active }).eq('id', id).eq('user_id', ownerId).select('id').single());
+      qc.setQueryData<FixedExpense[]>(key('fixed_expenses'), current => current?.map(exp => exp.id === id ? { ...exp, active } : exp));
+    }, 'fixed_expenses');
+
+  const deleteFixedExpense = (id: string) =>
+    run('excluir despesa fixa', async (ownerId) => {
+      // Remove somente o compromisso recorrente; lançamentos em expenses permanecem intactos.
+      await req(supabase.from('fixed_expenses').delete().eq('id', id).eq('user_id', ownerId).select('id').single());
+      qc.setQueryData<FixedExpense[]>(key('fixed_expenses'), current => current?.filter(exp => exp.id !== id));
+    }, 'fixed_expenses');
+
   /* Gastos */
   const addGeneralExpense = (data: Omit<GeneralExpense, 'id' | 'criadoEm'>) =>
     run('salvar gasto', async (ownerId) => {
@@ -692,7 +705,7 @@ export function useFinancialData() {
     addIncome, updateIncome, deleteIncome,
     updateNotificationSettings,
     addEvent, updateEvent, deleteEvent, duplicateEvent, markEventAsRealizado,
-    addGoal, deleteGoal, moveGoal, saveFixedExpense,
+    addGoal, deleteGoal, moveGoal, saveFixedExpense, setFixedExpenseActive, deleteFixedExpense,
     addGeneralExpense, updateGeneralExpense, deleteGeneralExpense,
     addPiggyBank, addToPiggyBank, withdrawFromPiggyBank, deletePiggyBank,
   };
