@@ -24,5 +24,5 @@
 - Payments run only through edge functions: stripe-checkout builds Checkout Sessions from server-side offer/coupon tables so the client never sets prices, and stripe-webhook is the sole writer of profiles.status/plan_type after verifying the Stripe signing secret, with a BEFORE UPDATE trigger rejecting non-service_role writes to those columns.
 - Paywall: SubscriptionGate shows only menu-less /planos unless profiles.status='active' or admin; ?concluido=1 polls for webhook confirmation.
 - Legal profiles and document PDFs are owner-only and separate from analytics; one editor snapshots show data without cash mutations, with manual Gov.br signing and file-share/download fallback.
-- Custom expense categories live in public.expense_categories (owner-only RLS, name + hex color); expenses store the category name, and categoryDistribution gives each custom category its own slice so the selector, donut and legend dots share one saved color.
-- The Dashboard "Relatório" builds month-granular periods (max 12 months) from calculateMonthlyFinancials via lib/financialReport and renders a fixed 2-page light jsPDF (lib/financialReportPdf); keep the input memoized because the dialog regenerates the PDF whenever the report changes.
+- Custom expense categories: public.expense_categories (owner RLS, hex color); expenses store the name; categoryDistribution gives each its own slice so one color is shared.
+- Relatório: month periods (max 12) via lib/financialReport, fixed 2-page jsPDF; memoize its input since the PDF regenerates on change.
