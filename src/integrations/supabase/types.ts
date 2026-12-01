@@ -420,6 +420,9 @@ export type Database = {
           payload: NonNullable<Json>
           pdf_path: string
           show_id: string | null
+          signed_at: string | null
+          signed_name: string | null
+          signed_path: string | null
           title: string
           updated_at: string
           user_id: string
@@ -433,6 +436,9 @@ export type Database = {
           payload: NonNullable<Json>
           pdf_path: string
           show_id?: string | null
+          signed_at?: string | null
+          signed_name?: string | null
+          signed_path?: string | null
           title: string
           updated_at?: string
           user_id: string
@@ -445,6 +451,9 @@ export type Database = {
           payload?: NonNullable<Json>
           pdf_path?: string
           show_id?: string | null
+          signed_at?: string | null
+          signed_name?: string | null
+          signed_path?: string | null
           title?: string
           updated_at?: string
           user_id?: string

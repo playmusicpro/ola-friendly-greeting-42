@@ -24,7 +24,7 @@ export function useMusicianDocuments() {
   const { user } = useAuth(); const cache = useQueryClient();
   const history = useInfiniteQuery({ queryKey: ['musician-documents', user?.id], enabled: !!user?.id, initialPageParam: 0, queryFn: async ({ pageParam }) => {
     if (!user?.id) throw new Error('Faça login novamente.');
-    const { data, error } = await supabase.from('musician_documents').select('id,title,model,pdf_path,created_at').eq('user_id', user.id).order('created_at', { ascending: false }).range(pageParam, pageParam + 19);
+    const { data, error } = await supabase.from('musician_documents').select('id,title,model,pdf_path,created_at,payload,signed_path,signed_name,signed_at').eq('user_id', user.id).order('created_at', { ascending: false }).range(pageParam, pageParam + 19);
     if (error) throw error; return data;
   }, getNextPageParam: (last, pages) => last.length === 20 ? pages.length * 20 : undefined });
   const save = useMutation({ mutationFn: async ({ draft, pdf, attachment }: { draft: DocumentDraft; pdf: Blob; attachment?: File | null }) => {
@@ -39,5 +39,23 @@ export function useMusicianDocuments() {
     } catch (error) { if (uploaded.length) await storage.remove(uploaded); throw error; }
   }, onSuccess: () => cache.invalidateQueries({ queryKey: ['musician-documents', user?.id] }) });
   const readPdf = async (path: string) => { if (!user?.id || !path.startsWith(`${user.id}/`)) throw new Error('Documento indisponível.'); const { data, error } = await supabase.storage.from('musician-documents').download(path); if (error) throw error; return data; };
-  return { history, save, readPdf };
+  const refresh = () => cache.invalidateQueries({ queryKey: ['musician-documents', user?.id] });
+  const uploadSigned = useMutation({ mutationFn: async ({ id, file, previous }: { id: string; file: File; previous?: string | null }) => {
+    if (!user?.id) throw new Error('Faça login novamente.');
+    if (!['application/pdf', 'image/jpeg', 'image/png'].includes(file.type)) throw new Error('Envie um PDF, JPG ou PNG.');
+    if (file.size > 15 * 1024 * 1024) throw new Error('O arquivo deve ter até 15 MB.');
+    const ext = file.type === 'application/pdf' ? 'pdf' : file.type === 'image/png' ? 'png' : 'jpg';
+    const path = `${user.id}/${id}/assinado-${Date.now()}.${ext}`; const storage = supabase.storage.from('musician-documents');
+    const up = await storage.upload(path, file, { contentType: file.type }); if (up.error) throw up.error;
+    const { error } = await supabase.from('musician_documents').update({ signed_path: path, signed_name: file.name.slice(0, 200), signed_at: new Date().toISOString() }).eq('id', id).eq('user_id', user.id);
+    if (error) { await storage.remove([path]); throw error; }
+    if (previous?.startsWith(`${user.id}/`)) await storage.remove([previous]);
+  }, onSuccess: refresh });
+  const removeSigned = useMutation({ mutationFn: async ({ id, path }: { id: string; path: string }) => {
+    if (!user?.id) throw new Error('Faça login novamente.');
+    const { error } = await supabase.from('musician_documents').update({ signed_path: null, signed_name: null, signed_at: null }).eq('id', id).eq('user_id', user.id);
+    if (error) throw error;
+    if (path.startsWith(`${user.id}/`)) await supabase.storage.from('musician-documents').remove([path]);
+  }, onSuccess: refresh });
+  return { history, save, readPdf, uploadSigned, removeSigned };
 }
