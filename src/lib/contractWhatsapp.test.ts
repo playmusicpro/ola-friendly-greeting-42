@@ -16,7 +16,14 @@ describe('contract WhatsApp', () => {
     expect(m).toMatch(/\*João Silva\*$/);
     expect(m).not.toContain(' - ');
   });
-  it('usa referência ao comprovante', () => {
-    expect(buildContractMessage({ event: 'Show', date: '2026-01-05' }, false, 'receipt')).toContain('comprovante de prestação de serviço referente ao evento *Show* realizado em 05/01/2026');
+  it('usa o tom de assistente pessoal no comprovante', () => {
+    const m = buildContractMessage({ event: 'Show', date: '2026-01-05', client: { full_name: 'Ana Souza' } as never, contractor: { full_name: 'João Silva' } as never }, false, 'receipt');
+    expect(m).toBe('Olá, Ana! Sou o assistente pessoal do João Silva e estava aguardando a assinatura digital dele para enviar seu comprovante referente ao evento *Show* em 05/01/2026.\n\nQualquer dúvida, estou à disposição.');
+    expect(m).not.toContain('R$');
+    expect(m).not.toMatch(/[-–—]/);
+  });
+  it('ajusta a frase do comprovante sem contratante, músico ou data', () => {
+    expect(buildContractMessage({ date: '2026-03-08' }, false, 'receipt')).toBe('Olá! Sou o assistente pessoal e estava aguardando a assinatura digital para enviar seu comprovante referente ao evento em 08/03/2026.\n\nQualquer dúvida, estou à disposição.');
+    expect(buildContractMessage({ event: 'Casamento', client: { full_name: 'Ana' } as never }, true, 'receipt')).toBe('Olá, Ana! Sou o assistente pessoal e estava aguardando a assinatura digital para enviar seu comprovante referente ao evento *Casamento*.\n\nQualquer dúvida, estou à disposição.');
   });
 });

@@ -13,17 +13,30 @@ export function whatsappDigits(phone: string | undefined | null): string | null 
 
 export function buildContractMessage(d: Partial<DocumentDraft>, signed: boolean, model?: string): string {
   const client = d.client?.full_name?.trim().split(/\s+/)[0];
-  const artist = d.contractor?.full_name?.trim() || 'Equipe Play Pro';
-  const event = d.event?.trim() || 'apresentação musical';
-  const doc = model === 'receipt' ? 'o comprovante de prestação de serviço' : signed ? 'o contrato assinado' : 'o contrato';
-  const when = d.date ? ` realizado em ${fmtDate(d.date)}` : '';
-  const whenC = d.date ? ` do dia ${fmtDate(d.date)}` : '';
+  const artist = d.contractor?.full_name?.trim() || '';
+  const event = d.event?.trim() || '';
+  const when = d.date ? fmtDate(d.date) : '';
+
+  if (model === 'receipt') {
+    const helper = artist
+      ? `Sou o assistente pessoal do ${artist} e estava aguardando a assinatura digital dele`
+      : 'Sou o assistente pessoal e estava aguardando a assinatura digital';
+    const reference = [event ? `referente ao evento *${event}*` : 'referente ao evento', when ? `em ${when}` : ''].filter(Boolean).join(' ');
+    return [
+      `Olá${client ? `, ${client}` : ''}! ${helper} para enviar seu comprovante ${reference}.`,
+      '',
+      'Qualquer dúvida, estou à disposição.',
+    ].join('\n');
+  }
+
+  const doc = signed ? 'o contrato assinado' : 'o contrato';
+  const whenC = when ? ` do dia ${when}` : '';
   return [
     `Olá${client ? `, ${client}` : ''}! Tudo bem?`,
     '',
-    `Segue em anexo ${doc} referente ao evento *${event}*${model === 'receipt' ? when : whenC}. Todos os detalhes constam no PDF.`,
+    `Segue em anexo ${doc} referente ao evento *${event || 'apresentação musical'}*${whenC}. Todos os detalhes constam no PDF.`,
     '',
     'Atenciosamente,',
-    `*${artist}*`,
+    `*${artist || 'Equipe Play Pro'}*`,
   ].join('\n');
 }
