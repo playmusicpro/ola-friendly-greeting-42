@@ -37,6 +37,8 @@ import { lazy, Suspense } from 'react';
 import { ThemeProvider } from 'next-themes';
 import AmbientBackground from './components/AmbientBackground';
 const Panorama = lazy(() => import('./pages/Panorama'));
+const Contratos = lazy(() => import('./pages/Contratos'));
+const FlyerGenerator = lazy(() => import('./components/FlyerGenerator'));
 
 const queryClient = new QueryClient();
 
@@ -71,7 +73,7 @@ const AppLayout = () => {
     <div className={`min-h-screen flex w-full bg-background ${isDashboard ? "dashboard-stage" : ""}`}>
       <DesktopSidebar />
       {!isDashboard && <MobileHeader />}
-      <main className={`flex-1 min-w-0 md:ml-64 ${isDashboard ? "pt-0 pb-32" : "pt-16 md:pt-0 pb-32 md:pb-0"}`}>
+      <main className={`flex-1 min-w-0 md:ml-64 pb-[calc(8rem+env(safe-area-inset-bottom))] ${isDashboard ? "pt-0" : "pt-16 md:pt-0 md:pb-8"}`}>
         <div className="container mx-auto p-4 md:p-6 lg:p-8 max-w-7xl">
           <MusicianProfileGate>
           <Routes>
@@ -86,6 +88,8 @@ const AppLayout = () => {
             <Route path="/projeto" element={<Projeto />} />
             <Route path="/repertorio" element={<Repertorio />} />
             <Route path="/desafios" element={<Desafios />} />
+            <Route path="/flyer" element={<Suspense fallback={<p role="status">Carregando flyer…</p>}><FlyerGenerator onBack={() => window.history.back()} /></Suspense>} />
+            <Route path="/contratos" element={<Suspense fallback={<p role="status">Carregando contratos…</p>}><Contratos /></Suspense>} />
             <Route path="/comunidades" element={<Comunidades />} />
             <Route path="/planos" element={<Planos />} />
             <Route path="/configuracoes" element={<Configuracoes />} />

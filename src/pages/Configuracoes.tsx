@@ -14,6 +14,7 @@ import ResetAllDataCard from "@/components/ResetAllDataCard";
 import HelpCenter from "@/components/HelpCenter";
 import Onboarding from "@/components/Onboarding";
 import { useOnboarding } from "@/hooks/useOnboarding";
+import LegalProfileEditor from '@/components/LegalProfileEditor';
 
 const Configuracoes = () => {
   const { profile, updateProfile, isLoading } = useProfile();
@@ -171,6 +172,8 @@ const Configuracoes = () => {
           </>
         )}
       </Button>
+
+      <LegalProfileEditor />
 
       {/* Preferences */}
       <Card className="p-6">

@@ -19,6 +19,7 @@ import { useFinancialData } from "@/hooks/useFinancialData";
 import { MusicianReceiptActions } from "@/components/MusicianReceiptActions";
 import { MusicianCombobox } from "@/components/MusicianCombobox";
 import { Plus, Trash2 } from "lucide-react";
+import ShowDocumentAction from '@/components/ShowDocumentAction';
 
 interface ShowFormProps {
   open: boolean;
@@ -384,6 +385,7 @@ export function ShowForm({ open, onOpenChange, onSubmit, initialData, prefill, o
             </Button>
           )}
         </form>
+        {initialData && <ShowDocumentAction show={{ ...initialData, ...showFormDefaults(watchedValues) }} />}
         <ConfirmDeleteDialog open={confirmDelete} itemName={initialData?.title || initialData?.local} onCancel={() => setConfirmDelete(false)} onConfirm={async () => { setConfirmDelete(false); if (await onDelete?.() !== false) onOpenChange(false); }} />
       </DialogContent>
     </Dialog>

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Calendar, CalendarDays, Clock, ArrowUpRight, Plus, ChevronRight, PiggyBank, Eye, EyeOff, Edit, Copy, Share2, MoreHorizontal, ChevronDown, Receipt, Target } from 'lucide-react';
+import { Calendar, CalendarDays, Clock, ArrowUpRight, Plus, ChevronRight, Music, Image, FileText, Eye, EyeOff, Edit, Copy, Share2, MoreHorizontal, ChevronDown, Receipt } from 'lucide-react';
 import ProfileAvatar from '@/components/ProfileAvatar';
 import concertImage from '@/assets/dashboard-concert.jpg';
 import { Button } from '@/components/ui/button';
@@ -19,19 +19,15 @@ import Onboarding from '@/components/Onboarding';
 import FounderVipDialog from '@/components/FounderVipDialog';
 import { GoogleCalendarShowButton } from '@/components/GoogleCalendarShowButton';
 import { OpenInMapsButton } from '@/components/OpenInMapsButton';
-import { GoalForm } from '@/components/GoalForm';
 import { ExpenseForm } from '@/components/ExpenseForm';
-import { PiggyBankForm } from '@/components/PiggyBankForm';
 import { ShowForm } from '@/components/ShowForm';
 
 export default function Dashboard() {
   const navigate = useNavigate();
   const { profile } = useProfile();
   const displayName = profile?.name?.trim() || 'Músico';
-  const { nextShow, shows, expenses, fixedExpenses, incomes, piggyBanks, goalMovements, addShow, updateShow, duplicateShow, addGoal, addGeneralExpense, addPiggyBank } = useFinancialData();
-  const [showGoalForm, setShowGoalForm] = useState(false);
+  const { nextShow, shows, expenses, fixedExpenses, incomes, piggyBanks, goalMovements, addShow, updateShow, duplicateShow, addGeneralExpense } = useFinancialData();
   const [showExpenseForm, setShowExpenseForm] = useState(false);
-  const [showPiggyForm, setShowPiggyForm] = useState(false);
   const [showEventForm, setShowEventForm] = useState(false);
   const [editingNextShow, setEditingNextShow] = useState(false);
   const [hidden, setHidden] = useState(false);
@@ -57,13 +53,12 @@ export default function Dashboard() {
   ];
   return <>
     <Onboarding isOpen={showOnboarding} onComplete={completeOnboarding} onClose={() => setShowOnboarding(false)} />
-    <GoalForm open={showGoalForm} onOpenChange={setShowGoalForm} onSubmit={data => { void addGoal(data); }} />
     <ExpenseForm open={showExpenseForm} onOpenChange={setShowExpenseForm} onSubmit={data => { void addGeneralExpense(data); }} />
-    <PiggyBankForm open={showPiggyForm} onOpenChange={setShowPiggyForm} onSubmit={data => { void addPiggyBank(data); }} />
     <ShowForm open={showEventForm} onOpenChange={setShowEventForm} onSubmit={addShow} />
     <ShowForm open={editingNextShow && !!nextShowRecord} onOpenChange={setEditingNextShow} initialData={nextShowRecord} onSubmit={data => nextShowRecord ? updateShow(nextShowRecord.id, data) : false} />
-    <div className="dashboard-content space-y-5 pb-[calc(8rem+env(safe-area-inset-bottom))]">
+    <div className="dashboard-content space-y-5">
       <header className="flex items-center gap-3 pb-1"><ProfileAvatar name={displayName} /><h1 className="text-base font-bold min-w-0 truncate">Olá, {displayName.split(' ')[0].toUpperCase()}</h1><Button className="ml-auto shrink-0 text-gold" variant="ghost" size="icon" aria-label={hidden ? 'Mostrar valores' : 'Ocultar valores'} title={hidden ? 'Mostrar valores' : 'Ocultar valores'} aria-pressed={hidden} onClick={() => setHidden(value => !value)}>{hidden ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}</Button></header>
+        <DashboardOperations hidden={hidden} goalOnly />
         <div
           className="next-show-vip"
           data-status={nextShow?.realizado ? 'realizado' : 'agendado'}
@@ -110,11 +105,11 @@ export default function Dashboard() {
           <h2 id="dash-quick-title" className="dashboard-block-title">Atalhos rápidos</h2>
           <div className="grid grid-cols-4 gap-2">
             {[
-              { label: 'Show', icon: Plus, onClick: () => setShowEventForm(true), aria: 'Adicionar Show' },
+              { label: 'Cifras', icon: Music, onClick: () => navigate('/repertorio'), aria: 'Abrir Cifras' },
               { label: 'Gasto', icon: Receipt, onClick: () => setShowExpenseForm(true), aria: 'Adicionar Gasto' },
-              { label: 'Meta', icon: Target, onClick: () => setShowGoalForm(true), aria: 'Adicionar Meta' },
-              { label: 'Cofrinho', icon: PiggyBank, onClick: () => setShowPiggyForm(true), aria: 'Adicionar Cofrinho' },
-            ].map(action => <button key={action.label} type="button" aria-label={action.aria} onClick={action.onClick} className="dashboard-quick-chip"><action.icon className="h-5 w-5 text-gold" /><span>{action.label}</span></button>)}
+              { label: 'Flyer', icon: Image, onClick: () => navigate('/flyer'), aria: 'Abrir Gerador de Flyer' },
+              { label: 'Contratos', icon: FileText, onClick: () => navigate('/contratos'), aria: 'Abrir Gerador de Contratos' },
+            ].map(action => <Button key={action.label} type="button" variant="ghost" aria-label={action.aria} onClick={action.onClick} className="dashboard-quick-chip h-auto min-w-0 px-1"><action.icon className="h-5 w-5 text-gold" /><span>{action.label}</span></Button>)}
           </div>
         </section>
 

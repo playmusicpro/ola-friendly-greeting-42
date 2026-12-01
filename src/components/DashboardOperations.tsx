@@ -9,11 +9,10 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import FinancialGoals from '@/components/FinancialGoals';
 
 const EXPENSE_LABELS: Record<string, string> = { combustivel: 'Combustível', roupas: 'Visual e cuidados pessoais', equipamentos: 'Equipamentos', alimentacao: 'Alimentação', transporte: 'Transporte', manutencao: 'Manutenção', musicos: 'Músicos', outros: 'Outros' };
 
-export default function DashboardOperations({ hidden = false }: { hidden?: boolean }) {
+export default function DashboardOperations({ hidden = false, goalOnly = false }: { hidden?: boolean; goalOnly?: boolean }) {
   const navigate = useNavigate();
   const { shows, expenses, fixedExpenses, incomes, events, goals, generalExpenses, piggyBanks, goalMovements } = useFinancialData();
   const now = new Date();
@@ -25,14 +24,15 @@ export default function DashboardOperations({ hidden = false }: { hidden?: boole
   const activeGoal = goals.at(-1);
   const activeProgress = activeGoal ? calculateGoalProgress(activeGoal, shows, incomes, now) : null;
 
-  return <>
-    {alerts.length > 0 && <section aria-label="Alertas" className="space-y-3">{alerts.map(alert => <Alert key={alert.id} className={alert.type === 'danger' ? 'border-destructive/30 bg-destructive/5' : 'border-gold/20 bg-gold/5'}><AlertTriangle className="h-4 w-4" /><AlertDescription>{alert.message}</AlertDescription></Alert>)}</section>}
-    {activeGoal && activeProgress && <Card className="dashboard-block p-0"><CardContent className="p-5 space-y-3">
+  if (goalOnly) return activeGoal && activeProgress ? <section className="dashboard-block space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="flex items-center gap-2 dashboard-block-title min-w-0"><Target className="h-5 w-5 shrink-0 text-gold" /><span className="break-words">Meta Atual: {activeGoal.nome}</span></h2><Badge variant="outline">{activeGoal.periodo}</Badge></div>
       <div className="flex flex-wrap justify-between gap-2 text-sm"><span className="text-muted-foreground">{money(activeProgress.realizado)} de {money(activeGoal.valorMeta)}</span><span className="text-gold font-semibold">{hidden ? '•••' : formatPercentage(activeProgress.progressoPercentual)}</span></div>
       <Progress value={hidden ? 0 : activeProgress.progressoPercentual} className="h-2" />
       <p className="text-xs text-muted-foreground">Faltam {money(activeProgress.restante)}</p>
-    </CardContent></Card>}
+      <Button size="sm" variant="link" onClick={() => navigate('/financas')}>Gerenciar meta<ArrowUpRight className="h-4 w-4" /></Button>
+    </section> : null;
+  return <>
+    {alerts.length > 0 && <section aria-label="Alertas" className="space-y-3">{alerts.map(alert => <Alert key={alert.id} className={alert.type === 'danger' ? 'border-destructive/30 bg-destructive/5' : 'border-gold/20 bg-gold/5'}><AlertTriangle className="h-4 w-4" /><AlertDescription>{alert.message}</AlertDescription></Alert>)}</section>}
     <section aria-labelledby="upcoming-events-title" className="dashboard-block space-y-3">
       <div className="flex items-center justify-between gap-3"><h2 id="upcoming-events-title" className="flex items-center gap-2 dashboard-block-title"><CalendarDays className="h-5 w-5 shrink-0" />Próximos Eventos</h2><Button size="icon" variant="ghost" aria-label="Abrir Agenda" onClick={() => navigate('/agenda')}><ArrowUpRight className="h-5 w-5" /></Button></div>
       {upcomingEvents.length === 0 && <p className="text-sm text-muted-foreground">Nenhum evento futuro agendado</p>}
@@ -45,9 +45,8 @@ export default function DashboardOperations({ hidden = false }: { hidden?: boole
     </section>
     <section aria-labelledby="dashboard-savings-title" className="dashboard-block space-y-3">
       <div className="flex items-center justify-between gap-3"><h2 id="dashboard-savings-title" className="dashboard-block-title">Seus Cofrinhos</h2><Button size="icon" variant="ghost" aria-label="Gerenciar cofrinhos" onClick={() => navigate('/financas')}><ArrowUpRight className="h-5 w-5" /></Button></div>
-      {piggyBanks.length === 0 && <p className="text-sm text-muted-foreground">Nenhum cofrinho criado. Use o atalho “Cofrinho” para começar a guardar.</p>}
+      {piggyBanks.length === 0 && <p className="text-sm text-muted-foreground">Nenhum cofrinho criado. Acesse Finanças para começar a guardar.</p>}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">{piggyBanks.map(bank => <Card key={bank.id} className="dashboard-block p-0"><CardContent className="p-5 space-y-3"><div className="flex justify-between gap-3"><h3 className="font-semibold break-words min-w-0">{bank.nome}</h3><PiggyBank className="h-5 w-5 shrink-0 text-gold" /></div><p className="dashboard-financial-value font-semibold text-gold">{money(bank.valorAtual)}</p>{bank.objetivo && bank.objetivo > 0 && <><Progress value={hidden ? 0 : bank.valorAtual / bank.objetivo * 100} className="h-2" /><p className="text-xs text-muted-foreground">Objetivo: {money(bank.objetivo)}</p></>}</CardContent></Card>)}</div>
     </section>
-    <FinancialGoals hidden={hidden} />
   </>;
 }

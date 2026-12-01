@@ -4,7 +4,8 @@
 - [ ] Confirmar entrega assinada do webhook Live e liberação de membro após pagamento real. Bloqueio: a conexão Stripe disponível mostra apenas o endpoint de teste; nenhum evento Live validado nesta sessão.
 - [x] Checkout usa exclusivamente STRIPE_SECRET_KEY (live, apiVersion 2023-10-16); IDs dos 3 preços corrigidos no banco (havia letras trocadas) e confirmados ativos em live mode.
 - [ ] Fazer uma compra real logado para confirmar checkout + webhook de ponta a ponta (sem sessão autenticada disponível aqui).
-- [ ] Preservar dock e respiro; Meta Atual no topo sem lista duplicada; atalhos Cifras, Gasto, Flyer e Contratos.
-- [ ] Perfil jurídico privado persistente e editável, preenchimento automático do contratado.
-- [ ] Três modelos de documentos com PDF, anexo Pix, WhatsApp, histórico e orientação Gov.br.
-- [ ] Enviar comprovante a partir de Editar Show; testes e verificação.
+- [x] Preservar dock e respiro; Meta Atual no topo sem lista duplicada; atalhos Cifras, Gasto, Flyer e Contratos.
+- [x] Perfil jurídico privado persistente e editável, preenchimento automático do contratado.
+- [x] Três modelos de documentos com PDF, anexo Pix, WhatsApp, histórico e orientação Gov.br.
+- [x] Enviar comprovante a partir de Editar Show; 34 testes aprovados; PDFs gerados no navegador e rotas sem sessão verificadas.
+- [ ] Verificar perfil jurídico, histórico e Dashboard com conta real autenticada. Bloqueio: Supabase externo não permite gerar sessão de teste neste ambiente.

@@ -8,6 +8,7 @@ vi.mock('@/hooks/useOnboarding', () => ({ useOnboarding: () => ({}) }));
 vi.mock('@/components/ResetAllDataCard', () => ({ default: () => null }));
 vi.mock('@/components/Onboarding', () => ({ default: () => null }));
 vi.mock('@/components/HelpCenter', () => ({ default: () => null }));
+vi.mock('@/components/LegalProfileEditor', () => ({ default: () => null }));
 import Configuracoes from './Configuracoes';
 
 describe('Configurações do perfil e aparência', () => {
