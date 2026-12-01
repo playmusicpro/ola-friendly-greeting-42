@@ -1820,3 +1820,10 @@ footer button,
   background: hsl(var(--foreground) / 0.03);
   border: 1px solid hsl(var(--foreground) / 0.06);
 }
+
+/* Blocos limpos fora do Painel: fundo escuro uniforme e bordas finas */
+.dashboard-block {
+  border: 1px solid hsl(var(--foreground) / 0.08);
+  background: hsl(var(--card) / 0.72);
+  border-radius: 1rem;
+}

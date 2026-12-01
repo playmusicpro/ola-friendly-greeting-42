@@ -1,6 +1,5 @@
 import { LucideIcon } from "lucide-react";
 import { Card } from "@/components/ui/card";
-import ModuleArtwork from "@/components/ModuleArtwork";
 
 interface StatCardProps {
   title: string;
@@ -25,8 +24,7 @@ const StatCard = ({ title, value, icon: Icon, trend, variant = "default", artwor
   };
 
   return (
-    <Card className={`p-5 border ${variantStyles[variant]} transition-all duration-300 shadow-lg ${artwork ? 'thematic-card' : ''}`}>
-      {artwork && <ModuleArtwork module={artwork} />}
+    <Card className={`p-5 border ${variantStyles[variant]} transition-all duration-300 shadow-lg`}>
       <div className="flex items-start justify-between">
         <div className="flex-1">
           <p className="text-xs uppercase tracking-wider text-muted-foreground mb-2 font-semibold">{title}</p>

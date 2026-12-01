@@ -3,7 +3,6 @@ import { FixedExpenseForm } from '@/components/FixedExpenseForm';
 import type { FixedExpense, GeneralExpense, Show, ShowMusician } from '@/types';
 import { ShowForm } from '@/components/ShowForm';
 import StatCard from "@/components/StatCard";
-import ModuleArtwork from "@/components/ModuleArtwork";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -147,8 +146,7 @@ const Financas = () => {
           {team.map(m => <div key={m.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-secondary/40 p-3 ml-0 sm:ml-4"><div className="min-w-0"><p className="text-sm font-medium break-words">{m.name}{m.instrument ? ` · ${m.instrument}` : ''}</p><p className="text-xs text-muted-foreground">Cachê {formatCurrency(m.cache)}</p></div><div className="flex flex-wrap items-center gap-2"><Badge variant="outline" className={m.paid ? 'border-success/40 bg-success/10 text-success' : 'border-gold/40 bg-gold/10 text-gold'}>{m.paid ? 'Pago' : 'A Pagar'}</Badge><Switch checked={m.paid} aria-label={`Pagamento de ${m.name}`} className={m.paid ? 'data-[state=checked]:bg-success' : 'data-[state=unchecked]:bg-gold/60'} onCheckedChange={async value => { if (m.id && await setMusicianPaid(m.id, value)) toast({ title: value ? `Cachê de ${m.name} lançado nos gastos` : `Cachê de ${m.name} retirado dos gastos` }); }} /><MusicianReceiptActions show={show} musician={m} /><Button size="icon" variant="ghost" className="text-destructive" aria-label={`Excluir cachê de ${m.name}`} onClick={() => setMusicianToDelete(m)}><Trash2 className="h-4 w-4" /></Button></div></div>)}
         </div>); })}</section>
 
-          <Card className="thematic-card p-4 sm:p-6 border-primary/10">
-            <ModuleArtwork module="/receitas" />
+          <Card className="dashboard-block p-4 sm:p-6 border-primary/10">
             <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
               <div className="flex items-center gap-3">
                 <div className="p-3 rounded-xl bg-primary/10">
@@ -217,8 +215,7 @@ const Financas = () => {
             )}
           </Card>
 
-          <Card className="thematic-card p-4 sm:p-6">
-            <ModuleArtwork module="/agenda" />
+          <Card className="dashboard-block p-4 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
               <div className="flex items-center gap-3">
                 <div className="p-3 rounded-lg bg-primary/10"><HomeIcon className="h-6 w-6 text-primary" /></div>
@@ -262,8 +259,7 @@ const Financas = () => {
         {/* Cofrinhos */}
         <TabsContent value="planejamento" className="space-y-6">
           <FinancialGoals />
-          <Card className="thematic-card p-4 sm:p-6">
-            <ModuleArtwork module="savings" />
+          <Card className="dashboard-block p-4 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
               <div className="flex items-center gap-3">
                 <div className="p-3 rounded-lg bg-gold/10"><PiggyBank className="h-6 w-6 text-gold" /></div>
@@ -336,8 +332,7 @@ const Financas = () => {
 
         <TabsContent value="relatorios" className="space-y-6">
       {/* DRE Simplificado */}
-      <Card className="thematic-card p-4 sm:p-6 border-gold/20">
-        <ModuleArtwork module="/financas" />
+      <Card className="dashboard-block p-4 sm:p-6 border-gold/20">
         <div className="flex items-center gap-3 mb-6">
           <div className="p-3 rounded-xl bg-gold/10">
             <TrendingUp className="h-6 w-6 text-gold" />
