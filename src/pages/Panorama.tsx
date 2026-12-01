@@ -33,15 +33,24 @@ export default function Panorama() {
     ['Custos Totais', money(monthly.totalGastos)],
     ['Reservas', money(piggyBanks.reduce((sum, bank) => sum + bank.valorAtual, 0))],
   ];
-  return <div className="space-y-6 max-w-5xl mx-auto">
+  return <div className="panorama-page mx-auto max-w-5xl space-y-6">
     <header className="flex items-center gap-3"><Button variant="ghost" size="icon" aria-label="Voltar ao Painel" onClick={() => navigate('/')}><ArrowLeft className="h-5 w-5" /></Button><div className="min-w-0"><h1 className="text-2xl font-semibold">Panorama Visual</h1><p className="text-sm text-muted-foreground">Analytics</p></div><Button className="ml-auto shrink-0 text-gold" variant="outline" size="icon" onClick={() => setHidden(value => !value)} aria-pressed={hidden} aria-label={hidden ? 'Mostrar valores' : 'Ocultar valores'} title={hidden ? 'Mostrar valores' : 'Ocultar valores'}>{hidden ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}</Button></header>
-    <div className="grid grid-cols-2 gap-3">{metrics.map(([title, value]) => <div className="dashboard-block rounded-lg border p-4 min-w-0" key={title}><h2 className="text-xs text-muted-foreground">{title}</h2><p className="dashboard-financial-value mt-3 text-gold font-semibold tabular-nums">{value}</p></div>)}</div>
+
+    <dl aria-label="Resumo principal" className="grid grid-cols-2 gap-4 border-y border-border py-5 sm:grid-cols-4">{[['Shows realizados', shows.filter(s => s.realizado).length], ['Margem do mês', hidden ? '•••' : formatPercentage(monthly.dre.margemFinal)], ['Músicas', songs.length], ['Setlists', setlists.length]].map(([name, value]) => <div key={name}><dt className="text-xs text-muted-foreground">{name}</dt><dd className="mt-2 text-xl font-semibold">{value}</dd></div>)}</dl>
+
     <DashboardFinancialCharts shows={shows} expenses={expenses} fixedExpenses={fixedExpenses} incomes={incomes} generalExpenses={generalExpenses} hidden={hidden} />
+    {!hidden && <section aria-label="Tendências de seis meses" className="grid grid-cols-1 gap-3 sm:grid-cols-2"><div className="dashboard-block min-w-0 p-4"><h2 className="text-xs text-muted-foreground">Projeção · 6 meses</h2><DashboardTrend values={trends.map(point => point.projection)} label="Tendência do faturamento projetado em seis meses" tone="gold" /></div><div className="dashboard-block min-w-0 p-4"><h2 className="text-xs text-muted-foreground">Resultado · 6 meses</h2><DashboardTrend values={trends.map(point => point.result)} label="Tendência dos resultados em seis meses" tone="blue" /></div></section>}
+
     <PlayDiagnosisCards monthly={monthly} hidden={hidden} />
-    <dl className="grid grid-cols-2 sm:grid-cols-4 gap-4 border-y border-border py-5">{[['Shows realizados', shows.filter(s => s.realizado).length], ['Margem do mês', hidden ? '•••' : formatPercentage(monthly.dre.margemFinal)], ['Músicas', songs.length], ['Setlists', setlists.length]].map(([name, value]) => <div key={name}><dt className="text-xs text-muted-foreground">{name}</dt><dd className="mt-2 text-xl font-semibold">{value}</dd></div>)}</dl>
-    {!hidden && <section className="grid grid-cols-2 gap-3"><div className="dashboard-block p-4 min-w-0"><h2 className="text-xs text-muted-foreground">Projeção · 6 meses</h2><DashboardTrend values={trends.map(point => point.projection)} label="Tendência do faturamento projetado em seis meses" tone="gold" /></div><div className="dashboard-block p-4 min-w-0"><h2 className="text-xs text-muted-foreground">Resultado · 6 meses</h2><DashboardTrend values={trends.map(point => point.result)} label="Tendência dos resultados em seis meses" tone="blue" /></div></section>}
-    {!hidden && alerts.map(alert => <p key={alert.id} className="text-sm text-gold border-l-2 border-gold pl-3">{alert.message}</p>)}
+    {!hidden && alerts.map(alert => <p key={alert.id} className="border-l-2 border-gold pl-3 text-sm text-gold">{alert.message}</p>)}
     <section className="dashboard-block space-y-3 p-4"><h2 className="text-base font-semibold">Agenda e Projeto</h2><p className="text-sm text-muted-foreground">{events.filter(event => !event.realizado).length} eventos pendentes</p>{project.id && <div><h3 className="font-medium">{project.name}</h3><p className="text-sm text-muted-foreground">{money(project.savedValue)} / {money(project.totalValue)}</p></div>}</section>
     <div className="flex flex-wrap gap-3"><Button onClick={() => navigate('/financas')}>Finanças</Button><Button variant="outline" onClick={() => navigate('/analises')}>Análise por Evento</Button><Button variant="outline" onClick={() => navigate('/agenda')}>Agenda</Button></div>
+
+    <section aria-labelledby="panorama-financial-summary" className="space-y-4">
+      <h2 id="panorama-financial-summary" className="text-center text-sm font-medium text-muted-foreground">Resumo financeiro</h2>
+      <div className="panorama-metrics">
+        {metrics.map(([title, value]) => <article className="panorama-metric-card dashboard-block min-w-0 p-4 sm:p-5" key={title}><h3 className="text-xs font-medium leading-relaxed text-muted-foreground sm:text-sm">{title}</h3><p className="mt-3 break-words text-lg font-medium tabular-nums text-gold sm:text-xl">{value}</p></article>)}
+      </div>
+    </section>
   </div>;
 }

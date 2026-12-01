@@ -1827,3 +1827,26 @@ footer button,
   background: hsl(var(--card) / 0.72);
   border-radius: 1rem;
 }
+
+/* Panorama: indicadores iguais, suaves e com a última linha centralizada */
+.panorama-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+}
+.panorama-metric-card {
+  display: flex;
+  flex: 0 0 calc(50% - 0.375rem);
+  min-height: 7rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  box-shadow: none;
+}
+@media (min-width: 640px) {
+  .panorama-metric-card {
+    flex-basis: calc(25% - 0.5625rem);
+  }
+}
