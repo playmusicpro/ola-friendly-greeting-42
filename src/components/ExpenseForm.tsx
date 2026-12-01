@@ -25,6 +25,11 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { GeneralExpense } from "@/types";
+import { useState } from "react";
+import { Plus } from "lucide-react";
+import { toast } from "sonner";
+import { useExpenseCategories } from "@/hooks/useExpenseCategories";
+import { autoCategoryColor, builtinExpenseOptions, customCategoryPalette, validateCategoryName } from "@/lib/expenseCategories";
 
 const expenseSchema = z.object({
   descricao: z.string().min(3, "Descrição deve ter ao menos 3 caracteres"),
@@ -43,6 +48,12 @@ interface ExpenseFormProps {
 }
 
 export function ExpenseForm({ open, onOpenChange, onSubmit, initialData }: ExpenseFormProps) {
+  const { categories, createCategory, creating } = useExpenseCategories();
+  const [adding, setAdding] = useState(false);
+  const [newName, setNewName] = useState("");
+  const [newColor, setNewColor] = useState<string | null>(null);
+  const [newError, setNewError] = useState<string | null>(null);
+  const suggestedColor = newColor ?? autoCategoryColor(categories.map(c => c.color));
   const form = useForm<ExpenseFormData>({
     resolver: zodResolver(expenseSchema),
     defaultValues: initialData
@@ -128,22 +139,47 @@ export function ExpenseForm({ open, onOpenChange, onSubmit, initialData }: Expen
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Categoria</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <Select onValueChange={field.onChange} value={field.value}>
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue placeholder="Selecione a categoria" />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value="combustivel">Combustível</SelectItem>
-                      <SelectItem value="roupas">Visual e cuidados pessoais</SelectItem>
-                      <SelectItem value="equipamentos">Equipamentos</SelectItem>
-                      <SelectItem value="alimentacao">Alimentação</SelectItem>
-                      <SelectItem value="transporte">Transporte</SelectItem>
-                      <SelectItem value="manutencao">Manutenção</SelectItem>
-                      <SelectItem value="outros">Outros</SelectItem>
+                      {builtinExpenseOptions.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
+                      {categories.map(c => <SelectItem key={c.id} value={c.name}><span className="flex items-center gap-2"><i className="inline-block h-2.5 w-2.5 rounded-full ring-1 ring-foreground/25" style={{ backgroundColor: c.color }} aria-hidden="true" />{c.name}</span></SelectItem>)}
                     </SelectContent>
                   </Select>
+                  {!adding ? (
+                    <Button type="button" variant="ghost" size="sm" className="h-8 px-2 text-gold" onClick={() => { setAdding(true); setNewError(null); }}>
+                      <Plus className="h-4 w-4" /> Nova categoria
+                    </Button>
+                  ) : (
+                    <div className="space-y-3 rounded-xl border border-border/70 bg-card/60 p-3">
+                      <Input aria-label="Nome da nova categoria" placeholder="Ex: Divulgação" maxLength={40} value={newName} onChange={e => { setNewName(e.target.value); setNewError(null); }} />
+                      <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Cor da categoria">
+                        {customCategoryPalette.map(color => (
+                          <button key={color} type="button" role="radio" aria-checked={suggestedColor === color} aria-label={`Cor ${color}`} onClick={() => setNewColor(color)}
+                            className={`h-6 w-6 rounded-full ring-offset-2 ring-offset-background transition ${suggestedColor === color ? "ring-2 ring-foreground" : "ring-1 ring-foreground/20"}`}
+                            style={{ backgroundColor: color }} />
+                        ))}
+                      </div>
+                      {newError && <p className="text-xs text-destructive">{newError}</p>}
+                      <div className="flex gap-2">
+                        <Button type="button" variant="outline" size="sm" className="flex-1" onClick={() => { setAdding(false); setNewName(""); setNewColor(null); }}>Cancelar</Button>
+                        <Button type="button" size="sm" className="flex-1" disabled={creating} onClick={async () => {
+                          const invalid = validateCategoryName(newName, categories);
+                          if (invalid) { setNewError(invalid); return; }
+                          try {
+                            const created = await createCategory({ name: newName, color: suggestedColor });
+                            field.onChange(created.name);
+                            toast.success("Categoria criada");
+                            setAdding(false); setNewName(""); setNewColor(null);
+                          } catch (e) { setNewError(e instanceof Error ? e.message : "Não foi possível criar a categoria."); }
+                        }}>Criar categoria</Button>
+                      </div>
+                    </div>
+                  )}
                   <FormMessage />
                 </FormItem>
               )}

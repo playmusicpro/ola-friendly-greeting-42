@@ -10,6 +10,7 @@ vi.mock('@/components/ProfileAvatar', () => ({ default: () => null }));
 vi.mock('@/components/Onboarding', () => ({ default: () => null }));
 vi.mock('@/components/FounderVipDialog', () => ({ default: () => null }));
 vi.mock('@/components/DashboardOperations', () => ({ default: () => null }));
+vi.mock('@/components/FinancialReportDialog', () => ({ default: () => null }));
 vi.mock('@/components/ShowForm', () => ({ ShowForm: () => null }));
 vi.mock('@/components/ExpenseForm', () => ({ ExpenseForm: ({ open, onSubmit }: { open: boolean; onSubmit: (values: unknown) => void }) => open ? <button onClick={() => onSubmit({ descricao: 'Transporte', valor: 50, categoria: 'transporte', data: '2026-12-01' })}>Salvar gasto de teste</button> : null }));
 import Dashboard from './Dashboard';

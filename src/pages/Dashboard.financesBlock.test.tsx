@@ -24,6 +24,7 @@ vi.mock('@/hooks/useOnboarding', () => ({ useOnboarding: () => ({ showOnboarding
 vi.mock('@/components/ProfileAvatar', () => ({ default: () => null }));
 vi.mock('@/components/Onboarding', () => ({ default: () => null }));
 vi.mock('@/components/FounderVipDialog', () => ({ default: () => null }));
+vi.mock('@/components/FinancialReportDialog', () => ({ default: () => null }));
 vi.mock('@/components/ShowForm', () => ({ ShowForm: () => null }));
 vi.mock('@/components/ExpenseForm', () => ({ ExpenseForm: () => null }));
 vi.mock('@/components/DashboardOperations', () => ({

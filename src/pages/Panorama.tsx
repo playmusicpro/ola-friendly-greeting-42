@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Eye, EyeOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import DashboardFinancialCharts from '@/components/DashboardFinancialCharts';
+import { useExpenseCategories } from '@/hooks/useExpenseCategories';
 import DashboardTrend from '@/components/DashboardTrend';
 import PlayDiagnosisCards from '@/components/PlayDiagnosisCards';
 import { useFinancialData } from '@/hooks/useFinancialData';
@@ -14,6 +15,7 @@ export default function Panorama() {
   const navigate = useNavigate();
   const [hidden, setHidden] = useState(false);
   const { shows, expenses, fixedExpenses, incomes, generalExpenses, piggyBanks, goalMovements, project, events } = useFinancialData();
+  const { categories: customCategories } = useExpenseCategories();
   const { songs, setlists } = useRepertoire();
   const monthly = calculateMonthlyFinancials(shows, expenses, fixedExpenses, incomes, new Date(), { goalMovements, piggyBanks });
   const projection = calculateProjectedRevenue(shows);
@@ -38,7 +40,7 @@ export default function Panorama() {
 
     <dl aria-label="Resumo principal" className="grid grid-cols-2 gap-4 border-y border-border py-5 sm:grid-cols-4">{[['Shows realizados', shows.filter(s => s.realizado).length], ['Margem do mês', hidden ? '•••' : formatPercentage(monthly.dre.margemFinal)], ['Músicas', songs.length], ['Setlists', setlists.length]].map(([name, value]) => <div key={name}><dt className="text-xs text-muted-foreground">{name}</dt><dd className="mt-2 text-xl font-semibold">{value}</dd></div>)}</dl>
 
-    <DashboardFinancialCharts shows={shows} expenses={expenses} fixedExpenses={fixedExpenses} incomes={incomes} generalExpenses={generalExpenses} hidden={hidden} />
+    <DashboardFinancialCharts shows={shows} expenses={expenses} fixedExpenses={fixedExpenses} incomes={incomes} generalExpenses={generalExpenses} hidden={hidden} customCategories={customCategories} />
     {!hidden && <section aria-label="Tendências de seis meses" className="grid grid-cols-1 gap-3 sm:grid-cols-2"><div className="dashboard-block min-w-0 p-4"><h2 className="text-xs text-muted-foreground">Projeção · 6 meses</h2><DashboardTrend values={trends.map(point => point.projection)} label="Tendência do faturamento projetado em seis meses" tone="gold" /></div><div className="dashboard-block min-w-0 p-4"><h2 className="text-xs text-muted-foreground">Resultado · 6 meses</h2><DashboardTrend values={trends.map(point => point.result)} label="Tendência dos resultados em seis meses" tone="blue" /></div></section>}
 
     <PlayDiagnosisCards monthly={monthly} hidden={hidden} />

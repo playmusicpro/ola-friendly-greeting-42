@@ -11,6 +11,7 @@ import { useFinancialData } from "@/hooks/useFinancialData";
 import { useToast } from "@/hooks/use-toast";
 import { calculateMonthlyFinancials, calculateCashProjection, showOutstanding, showCashReceipts, formatCurrency, formatPercentage } from "@/lib/calculations";
 import { ExpenseForm } from "@/components/ExpenseForm";
+import { useExpenseCategories } from "@/hooks/useExpenseCategories";
 import { PiggyBankForm } from "@/components/PiggyBankForm";
 import { PiggyBankTransactionForm } from "@/components/PiggyBankTransactionForm";
 import { formatDateBR } from "@/lib/dateUtils";
@@ -41,6 +42,7 @@ const Financas = () => {
   const [showFixedForm, setShowFixedForm] = useState(false);
   const [editingPayment, setEditingPayment] = useState<Show | undefined>();
   const [editingFixed, setEditingFixed] = useState<FixedExpense | undefined>();
+  const { categories: customCategories } = useExpenseCategories();
   const [showExpenseForm, setShowExpenseForm] = useState(false);
   const [editingExpense, setEditingExpense] = useState<GeneralExpense | undefined>();
   const [showPiggyForm, setShowPiggyForm] = useState(false);
@@ -162,6 +164,7 @@ const Financas = () => {
                 <SelectItem value="roupas">Visual e cuidados pessoais</SelectItem>
                 <SelectItem value="transporte">Transporte</SelectItem>
                 <SelectItem value="manutencao">Manutenção</SelectItem>
+                {customCategories.map(c => <SelectItem key={c.id} value={c.name}><span className="flex items-center gap-2"><i className="inline-block h-2.5 w-2.5 rounded-full" style={{ backgroundColor: c.color }} aria-hidden="true" />{c.name}</span></SelectItem>)}
               </SelectContent>
             </Select>
             {filteredExpenses.length === 0 ? (

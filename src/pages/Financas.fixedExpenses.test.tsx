@@ -13,6 +13,7 @@ vi.mock('@/components/ModuleArtwork', () => ({ default: () => null }));
 vi.mock('@/components/StatCard', () => ({ default: () => null }));
 vi.mock('@/components/FinancialGoals', () => ({ default: () => null }));
 vi.mock('@/components/ShowForm', () => ({ ShowForm: () => null }));
+vi.mock('@/hooks/useExpenseCategories', () => ({ useExpenseCategories: () => ({ categories: [] }) }));
 vi.mock('@/components/ExpenseForm', () => ({ ExpenseForm: () => null }));
 vi.mock('@/components/PiggyBankForm', () => ({ PiggyBankForm: () => null }));
 vi.mock('@/components/PiggyBankTransactionForm', () => ({ PiggyBankTransactionForm: () => null }));

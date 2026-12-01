@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Calendar, CalendarDays, Clock, ArrowUpRight, Plus, ChevronRight, Music, Image, FileText, Eye, EyeOff, Edit, Copy, Share2, MoreHorizontal, ChevronDown, Receipt, Wallet } from 'lucide-react';
+import { Calendar, CalendarDays, Clock, ArrowUpRight, Plus, ChevronRight, Music, Image, FileText, Eye, EyeOff, Edit, Copy, Share2, MoreHorizontal, ChevronDown, Receipt, Wallet, FileBarChart } from 'lucide-react';
 import ProfileAvatar from '@/components/ProfileAvatar';
 import concertImage from '@/assets/dashboard-concert.jpg';
 import { Button } from '@/components/ui/button';
@@ -22,12 +22,15 @@ import { GoogleCalendarShowButton } from '@/components/GoogleCalendarShowButton'
 import { OpenInMapsButton } from '@/components/OpenInMapsButton';
 import { ExpenseForm } from '@/components/ExpenseForm';
 import { ShowForm } from '@/components/ShowForm';
+import FinancialReportDialog from '@/components/FinancialReportDialog';
 
 export default function Dashboard() {
   const navigate = useNavigate();
   const { profile } = useProfile();
   const displayName = profile?.name?.trim() || 'Músico';
-  const { nextShow, shows, expenses, fixedExpenses, incomes, piggyBanks, goalMovements, addShow, updateShow, duplicateShow, addGeneralExpense } = useFinancialData();
+  const { nextShow, shows, expenses, fixedExpenses, incomes, piggyBanks, goalMovements, addShow, updateShow, duplicateShow, addGeneralExpense, generalExpenses } = useFinancialData();
+  const [reportOpen, setReportOpen] = useState(false);
+  const reportData = useMemo(() => ({ shows, expenses, fixedExpenses, incomes, generalExpenses: generalExpenses ?? [], piggyBanks, goalMovements }), [shows, expenses, fixedExpenses, incomes, generalExpenses, piggyBanks, goalMovements]);
   const [showExpenseForm, setShowExpenseForm] = useState(false);
   const [showEventForm, setShowEventForm] = useState(false);
   const [editingNextShow, setEditingNextShow] = useState(false);
@@ -137,6 +140,19 @@ export default function Dashboard() {
           }
         />
         <DashboardOperations hidden={hidden} goalOnly />
+        <section aria-label="Relatório" className="collapsible-block dashboard-block">
+          <button type="button" className="collapsible-block-trigger group w-full" onClick={() => setReportOpen(true)} aria-label="Abrir Relatório financeiro">
+            <span className="collapsible-block-heading">
+              <FileBarChart className="collapsible-block-icon" aria-hidden="true" />
+              <span className="min-w-0 text-left">
+                <span className="collapsible-block-title">Relatório</span>
+                <span className="collapsible-block-summary">Mês, trimestre, semestre ou ano em PDF</span>
+              </span>
+            </span>
+            <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+          </button>
+        </section>
+        {reportOpen && <FinancialReportDialog open={reportOpen} onOpenChange={setReportOpen} data={reportData} artist={displayName} />}
         <FounderVipDialog />
     </div>
   </>;
