@@ -41,46 +41,47 @@ export function generateFinancialReportPdf(report: FinancialReport, artist: stri
   doc.setFillColor(250, 247, 238); doc.setDrawColor(232, 220, 186); doc.roundedRect(M, y, CW, 18, 2, 2, 'FD');
   text('Resumo executivo', M + 4, y + 5.5, 9, 'bold', GOLD); para(ins.summary, M + 4, y + 10.5, CW - 8, 8.5, 2); y += 24;
   y = section('Indicadores-chave', y);
-  const tiles: [string, string, RGB?][] = [
+  const tiles: [string, string, RGB?, string?][] = [
     ['Shows realizados', String(k.showsRealizados)], ['Faturamento bruto', brl(k.faturamento), GREEN],
     ['Custos diretos de show', brl(k.custosShows), RED], ['Despesas gerais e fixas', brl(k.despesasGeraisFixas), RED],
-    ['Margem de contribuição', `${brl(k.margemContribuicao)} · ${pc(k.margemContribuicaoPct)}`], ['Lucro líquido real', brl(k.lucro), k.lucro >= 0 ? GREEN : RED],
+    ['Margem de contribuição', brl(k.margemContribuicao), undefined, `${pc(k.margemContribuicaoPct)} do faturamento`], ['Lucro líquido real', brl(k.lucro), k.lucro >= 0 ? GREEN : RED],
     ['Margem líquida', pc(k.margemLiquidaPct)], ['Ticket médio por show', brl(k.ticketMedio)],
     ['Taxa de sobra', pc(k.taxaSobraPct)], ['Taxa de reserva', pc(k.taxaReservaPct)],
   ];
   const tw = (CW - 3 * 4) / 4 + 0, cols = 4, th = 15;
   const tileW = (CW - (cols - 1) * 3) / cols; void tw;
-  tiles.forEach(([label, value, c], i) => {
+  tiles.forEach(([label, value, c, sub], i) => {
     const x = M + (i % cols) * (tileW + 3), ty = y + Math.floor(i / cols) * (th + 3);
     doc.setFillColor(255, 255, 255); doc.setDrawColor(225, 228, 235); doc.setLineWidth(0.25); doc.roundedRect(x, ty, tileW, th, 1.6, 1.6, 'FD');
     text(label, x + 3, ty + 5, 7, 'normal', MUTED);
     doc.setFont('helvetica', 'bold'); let size = 10.5; doc.setFontSize(size); while (doc.getTextWidth(value) > tileW - 6 && size > 7) { size -= 0.5; doc.setFontSize(size); }
-    text(value, x + 3, ty + 11.5, size, 'bold', c ?? INK);
+    text(value, x + 3, sub ? ty + 10 : ty + 11.5, size, 'bold', c ?? INK);
+    if (sub) text(sub, x + 3, ty + 13.4, 6.5, 'normal', MUTED);
   });
   y += Math.ceil(tiles.length / cols) * (th + 3) + 5;
 
   y = section('Evolução mensal: receitas x despesas x lucro líquido', y);
-  const chartH = 72, chartTop = y + 2, chartBottom = chartTop + chartH, chartLeft = M + 16, chartW = CW - 16;
+  const chartH = 72, chartTop = y + 2, chartBottom = chartTop + chartH, chartLeft = M + 20, chartW = CW - 20;
   const rows = report.rows;
-  const maxV = Math.max(1, ...rows.flatMap(r => [r.receitas, r.despesas, Math.abs(r.lucro)]));
-  const minV = Math.min(0, ...rows.map(r => r.lucro));
-  const span = maxV - minV || 1;
+  const rawMax = Math.max(100, ...rows.flatMap(r => [r.receitas, r.despesas, r.lucro]));
+  const rawMin = Math.min(0, ...rows.map(r => r.lucro));
+  const niceStep = (v: number) => { const e = 10 ** Math.floor(Math.log10(v)); const f = v / e; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * e; };
+  const tick = niceStep((rawMax - rawMin) / 4 || 1);
+  const minV = Math.floor(rawMin / tick) * tick, maxV = Math.ceil(rawMax / tick) * tick;
+  const span = maxV - minV || 1, nTicks = Math.round(span / tick);
+  const axisLabel = (v: number) => v === 0 ? 'R$ 0' : Math.abs(v) >= 1000 ? `R$ ${(v / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mil` : `R$ ${v.toLocaleString('pt-BR', { maximumFractionDigits: 0 })}`;
   const yOf = (v: number) => chartBottom - (v - minV) / span * chartH;
   doc.setLineWidth(0.15);
-  for (let i = 0; i <= 4; i++) { const v = minV + span * i / 4; const gy = yOf(v); doc.setDrawColor(232, 234, 240); doc.line(chartLeft, gy, chartLeft + chartW, gy); text(v.toLocaleString('pt-BR', { notation: 'compact', maximumFractionDigits: 1 }), chartLeft - 2, gy + 1, 6.5, 'normal', MUTED, { align: 'right' }); }
+  for (let i = 0; i <= nTicks; i++) { const v = minV + tick * i; const gy = yOf(v); doc.setDrawColor(232, 234, 240); doc.line(chartLeft, gy, chartLeft + chartW, gy); text(axisLabel(v), chartLeft - 2, gy + 1, 6.3, 'normal', MUTED, { align: 'right' }); }
   doc.setDrawColor(150, 155, 170); doc.line(chartLeft, yOf(0), chartLeft + chartW, yOf(0));
-  const slot = chartW / rows.length, bw = Math.min(8, slot * 0.32);
-  const points: [number, number][] = [];
+  const slot = chartW / rows.length, bw = Math.min(7, slot * 0.24), gap = 0.6;
+  const bar = (x: number, v: number, c: RGB) => { const top = Math.min(yOf(v), yOf(0)), h = Math.abs(yOf(0) - yOf(v)); doc.setFillColor(...c); doc.rect(x, top, bw, Math.max(h, 0.3), 'F'); };
   rows.forEach((r, i) => {
-    const cx = chartLeft + slot * i + slot / 2;
-    doc.setFillColor(...GREEN); doc.rect(cx - bw - 0.4, yOf(r.receitas), bw, yOf(0) - yOf(r.receitas), 'F');
-    doc.setFillColor(...RED); doc.rect(cx + 0.4, yOf(r.despesas), bw, yOf(0) - yOf(r.despesas), 'F');
-    points.push([cx, yOf(r.lucro)]);
+    const cx = chartLeft + slot * i + slot / 2, x0 = cx - (bw * 3 + gap * 2) / 2;
+    bar(x0, r.receitas, GREEN); bar(x0 + bw + gap, r.despesas, RED); bar(x0 + 2 * (bw + gap), r.lucro, r.lucro >= 0 ? BLUE : RED);
+    if (rows.length <= 6) text(axisLabel(r.lucro), x0 + 2.5 * bw + 2 * gap, Math.min(yOf(r.lucro), yOf(0)) - 1.2, 6, 'bold', r.lucro >= 0 ? BLUE : RED, { align: 'center' });
     text(r.label, cx, chartBottom + 4, 7, 'normal', MUTED, { align: 'center' });
   });
-  doc.setDrawColor(...BLUE); doc.setLineWidth(0.7);
-  points.forEach((p, i) => { if (i) doc.line(points[i - 1][0], points[i - 1][1], p[0], p[1]); });
-  doc.setFillColor(...BLUE); points.forEach(p => doc.circle(p[0], p[1], 0.9, 'F'));
   let ly = chartBottom + 10, lx = M;
   ([['Receitas', GREEN], ['Despesas', RED], ['Lucro líquido', BLUE]] as [string, RGB][]).forEach(([l, c]) => { doc.setFillColor(...c); doc.rect(lx, ly - 2.4, 3, 3, 'F'); text(l, lx + 4.5, ly, 7.5, 'normal', MUTED); lx += 30; });
   ly += 6;
@@ -106,12 +107,14 @@ export function generateFinancialReportPdf(report: FinancialReport, artist: stri
     dist.forEach(c => {
       const sweep = 2 * Math.PI * c.pct / 100; if (sweep <= 0) return;
       doc.setFillColor(...hexOrHsl(c.color));
-      const steps = Math.max(2, Math.ceil(sweep / 0.08));
-      for (let i = 0; i < steps; i++) { const a1 = ang + sweep * i / steps, a2 = ang + sweep * (i + 1) / steps + 0.004; doc.triangle(cx, cy, cx + R * Math.cos(a1), cy + R * Math.sin(a1), cx + R * Math.cos(a2), cy + R * Math.sin(a2), 'F'); }
+      if (sweep >= 2 * Math.PI - 1e-6) { doc.circle(cx, cy, R, 'F'); return; }
+      const steps = Math.max(2, Math.ceil(sweep / 0.05));
+      const pts: [number, number][] = [[cx, cy]];
+      for (let i = 0; i <= steps; i++) { const t = ang + sweep * i / steps; pts.push([cx + R * Math.cos(t), cy + R * Math.sin(t)]); }
+      const rel = pts.slice(1).map((p, i) => [p[0] - pts[i][0], p[1] - pts[i][1]]);
+      doc.lines(rel, cx, cy, [1, 1], 'F', true);
       ang += sweep;
     });
-    doc.setDrawColor(255, 255, 255); doc.setLineWidth(0.5); ang = -Math.PI / 2;
-    if (dist.length > 1) dist.forEach(c => { doc.line(cx, cy, cx + R * Math.cos(ang), cy + R * Math.sin(ang)); ang += 2 * Math.PI * c.pct / 100; });
     const lx0 = M + 2 * R + 12, lw = W - M - lx0, step = Math.min(5, (2 * R + 2) / dist.length);
     dist.forEach((c, i) => {
       const ry = y + 4 + i * step;
@@ -139,6 +142,7 @@ export function generateFinancialReportPdf(report: FinancialReport, artist: stri
   y += 2;
   text('Projeção prática (média dos últimos meses com movimento)', M, y, 8.5, 'bold'); y += 4.5;
   if (!ins.projection.length) y = para('Sem histórico suficiente para projetar.', M, y, CW, 8.5, 1, MUTED);
+  else if (ins.projectionBaseMonths === 1) y = para('Com apenas um mês de referência neste recorte, os meses seguintes repetem a base atual como estimativa inicial, até haver mais histórico acumulado.', M, y, CW, 7.8, 2, MUTED) + 1.5;
   ins.projection.forEach(p => { text(p.label, M, y, 8.5); text(`Receitas ${brl(p.receitas)}`, M + 30, y, 8.5, 'normal', GREEN); text(`Despesas ${brl(p.despesas)}`, M + 85, y, 8.5, 'normal', RED); text(`Lucro ${brl(p.lucro)}`, M + 140, y, 8.5, 'bold'); y += 4.5; });
   y += 3;
   y = section('Diagnóstico de Hábitos & Recomendações', y);

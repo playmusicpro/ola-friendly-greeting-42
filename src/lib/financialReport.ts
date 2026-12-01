@@ -115,5 +115,6 @@ export function buildInsights(rows: MonthRow[], k: { faturamento: number; lucro:
     if (k.showsRealizados > 0) habits.push(`Ticket médio de ${brl(k.ticketMedio)} por show; use-o como piso ao negociar novos contratos.`);
     if (fixedShare >= 40) habits.push('Despesas fixas pesadas: renegocie assinaturas e custos recorrentes antes de cortar investimentos na carreira.');
   }
-  return { ranking, attention: attention.slice(0, 6), seasonality, projection, summary, habits };
+  const projectionBaseMonths = base.length;
+  return { ranking, attention: attention.slice(0, 6), seasonality, projection, projectionBaseMonths, summary, habits };
 }
