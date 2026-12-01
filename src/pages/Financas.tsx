@@ -19,6 +19,7 @@ import { useNavigate } from 'react-router-dom';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import FinancialGoals from '@/components/FinancialGoals';
 import ConfirmDeleteDialog from '@/components/ConfirmDeleteDialog';
+import CollapsibleSection from '@/components/CollapsibleSection';
 import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
 import { MusicianReceiptActions } from '@/components/MusicianReceiptActions';
@@ -120,13 +121,13 @@ const Financas = () => {
 
       {/* Summary Cards */}
       <div className="finance-summary grid grid-cols-2 md:grid-cols-3 gap-3">
-        <StatCard title="Custos Totais" value={formatCurrency(monthly.totalGastos)} icon={TrendingDown} trend={`${generalExpenses.length} gasto(s) registrado(s)`} variant="default" artwork="/receitas" />
-        <StatCard title="Faturamento Bruto" value={formatCurrency(monthly.faturamentoBruto)} icon={TrendingUp} artwork="/financas" />
-        <StatCard title="Lucro Líquido Real" value={formatCurrency(monthly.lucroLiquidoReal)} icon={TrendingUp} trend={`${formatPercentage(dre.margemFinal)} de margem`} artwork="/financas" />
-        <StatCard title="Saldo Disponível no Caixa" value={formatCurrency(monthly.saldoDisponivel)} icon={PiggyBank} artwork="savings" />
-        <StatCard title="Projeção de Caixa Futura" value={formatCurrency(projection.saldo)} icon={TrendingUp} trend={`+${formatCurrency(projection.receitas)} a receber · −${formatCurrency(projection.despesas)} músicos (${projection.shows} show(s))`} artwork="/agenda" />
-        <StatCard title="Cofrinhos" value={formatCurrency(totalPiggyBanks)} icon={PiggyBank} trend={`${piggyBanks.length} cofrinho(s) ativo(s)`} variant="gold" artwork="savings" />
-        <StatCard title="Despesas Fixas" value={formatCurrency(totalFixas)} icon={HomeIcon} trend="Compromissos recorrentes" variant="default" artwork="/agenda" />
+        <StatCard title="Custos Totais" value={formatCurrency(monthly.totalGastos)} icon={TrendingDown} trend={`${generalExpenses.length} gasto(s) registrado(s)`} variant="default" />
+        <StatCard title="Faturamento Bruto" value={formatCurrency(monthly.faturamentoBruto)} icon={TrendingUp} />
+        <StatCard title="Lucro Líquido Real" value={formatCurrency(monthly.lucroLiquidoReal)} icon={TrendingUp} trend={`${formatPercentage(dre.margemFinal)} de margem`} />
+        <StatCard title="Saldo Disponível no Caixa" value={formatCurrency(monthly.saldoDisponivel)} icon={PiggyBank} />
+        <StatCard title="Projeção de Caixa Futura" value={formatCurrency(projection.saldo)} icon={TrendingUp} trend={`+${formatCurrency(projection.receitas)} a receber · −${formatCurrency(projection.despesas)} músicos (${projection.shows} show(s))`} />
+        <StatCard title="Cofrinhos" value={formatCurrency(totalPiggyBanks)} icon={PiggyBank} trend={`${piggyBanks.length} cofrinho(s) ativo(s)`} variant="gold" />
+        <StatCard title="Despesas Fixas" value={formatCurrency(totalFixas)} icon={HomeIcon} trend="Compromissos recorrentes" variant="default" />
       </div>
 
       {/* Tabs */}
@@ -139,30 +140,27 @@ const Financas = () => {
 
         {/* Gastos Gerais */}
         <TabsContent value="lancamentos" className="space-y-6">
-      <section className="space-y-3"><h2 className="text-xl font-semibold text-gold">Cachês e Pagamentos</h2>{shows.length === 0 && <p className="text-muted-foreground">Nenhum show cadastrado</p>}{shows.map(show => { const paid = showOutstanding(show) === 0; const team = showMusicians.filter(m => m.showId === show.id); return (
-        <div key={show.id} className="py-3 border-b border-border space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-3"><div className="min-w-0"><h3 className="font-semibold break-words">{show.title || show.local}</h3><p className="text-xs text-muted-foreground">{formatDateBR(show.date)} · {show.realizado ? 'Realizado' : 'Agendado'}</p><p className="text-sm mt-1">Recebido: {formatCurrency(showCashReceipts(show).reduce((sum, receipt) => sum + receipt.amount, 0))} · Restante: {formatCurrency(showOutstanding(show))}</p>{!show.cashTracking && <p className="text-xs text-muted-foreground mt-1">Registro anterior · pagamentos a conferir</p>}</div>
-            <div className="flex flex-wrap items-center gap-2"><Badge variant="outline" className={paid ? 'border-success/40 bg-success/10 text-success' : 'border-gold/40 bg-gold/10 text-gold'}>{paid ? 'Pago' : 'A Receber'}</Badge><Switch checked={paid} aria-label={`Status de recebimento de ${show.title || show.local}`} className={paid ? 'data-[state=checked]:bg-success' : 'data-[state=unchecked]:bg-gold/60'} onCheckedChange={async value => { if (await setShowSettled(show.id, value)) toast({ title: value ? 'Cachê marcado como pago' : 'Cachê voltou para A Receber' }); }} /><Button variant="outline" size="sm" onClick={() => setEditingPayment(show)}>Editar</Button></div></div>
-          {team.map(m => <div key={m.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-secondary/40 p-3 ml-0 sm:ml-4"><div className="min-w-0"><p className="text-sm font-medium break-words">{m.name}{m.instrument ? ` · ${m.instrument}` : ''}</p><p className="text-xs text-muted-foreground">Cachê {formatCurrency(m.cache)}</p></div><div className="flex flex-wrap items-center gap-2"><Badge variant="outline" className={m.paid ? 'border-success/40 bg-success/10 text-success' : 'border-gold/40 bg-gold/10 text-gold'}>{m.paid ? 'Pago' : 'A Pagar'}</Badge><Switch checked={m.paid} aria-label={`Pagamento de ${m.name}`} className={m.paid ? 'data-[state=checked]:bg-success' : 'data-[state=unchecked]:bg-gold/60'} onCheckedChange={async value => { if (m.id && await setMusicianPaid(m.id, value)) toast({ title: value ? `Cachê de ${m.name} lançado nos gastos` : `Cachê de ${m.name} retirado dos gastos` }); }} /><MusicianReceiptActions show={show} musician={m} /><Button size="icon" variant="ghost" className="text-destructive" aria-label={`Excluir cachê de ${m.name}`} onClick={() => setMusicianToDelete(m)}><Trash2 className="h-4 w-4" /></Button></div></div>)}
-        </div>); })}</section>
+          <CollapsibleSection
+            title="Cachês e Pagamentos"
+            icon={TrendingUp}
+            summary={`${shows.length} show(s) · ${formatCurrency(shows.reduce((sum, show) => sum + showOutstanding(show), 0))} a receber`}
+            contentClassName="space-y-1"
+          >
+            {shows.length === 0 && <p className="py-3 text-sm text-muted-foreground">Nenhum show cadastrado</p>}
+            {shows.map(show => { const paid = showOutstanding(show) === 0; const team = showMusicians.filter(m => m.showId === show.id); return (
+              <div key={show.id} className="py-3 border-b border-border last:border-b-0 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-3"><div className="min-w-0"><h3 className="font-semibold break-words">{show.title || show.local}</h3><p className="text-xs text-muted-foreground">{formatDateBR(show.date)} · {show.realizado ? 'Realizado' : 'Agendado'}</p><p className="text-sm mt-1">Recebido: {formatCurrency(showCashReceipts(show).reduce((sum, receipt) => sum + receipt.amount, 0))} · Restante: {formatCurrency(showOutstanding(show))}</p>{!show.cashTracking && <p className="text-xs text-muted-foreground mt-1">Registro anterior · pagamentos a conferir</p>}</div>
+                  <div className="flex flex-wrap items-center gap-2"><Badge variant="outline" className={paid ? 'border-success/40 bg-success/10 text-success' : 'border-gold/40 bg-gold/10 text-gold'}>{paid ? 'Pago' : 'A Receber'}</Badge><Switch checked={paid} aria-label={`Status de recebimento de ${show.title || show.local}`} className={paid ? 'data-[state=checked]:bg-success' : 'data-[state=unchecked]:bg-gold/60'} onCheckedChange={async value => { if (await setShowSettled(show.id, value)) toast({ title: value ? 'Cachê marcado como pago' : 'Cachê voltou para A Receber' }); }} /><Button variant="outline" size="sm" onClick={() => setEditingPayment(show)}>Editar</Button></div></div>
+                {team.map(m => <div key={m.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-secondary/40 p-3 ml-0 sm:ml-4"><div className="min-w-0"><p className="text-sm font-medium break-words">{m.name}{m.instrument ? ` · ${m.instrument}` : ''}</p><p className="text-xs text-muted-foreground">Cachê {formatCurrency(m.cache)}</p></div><div className="flex flex-wrap items-center gap-2"><Badge variant="outline" className={m.paid ? 'border-success/40 bg-success/10 text-success' : 'border-gold/40 bg-gold/10 text-gold'}>{m.paid ? 'Pago' : 'A Pagar'}</Badge><Switch checked={m.paid} aria-label={`Pagamento de ${m.name}`} className={m.paid ? 'data-[state=checked]:bg-success' : 'data-[state=unchecked]:bg-gold/60'} onCheckedChange={async value => { if (m.id && await setMusicianPaid(m.id, value)) toast({ title: value ? `Cachê de ${m.name} lançado nos gastos` : `Cachê de ${m.name} retirado dos gastos` }); }} /><MusicianReceiptActions show={show} musician={m} /><Button size="icon" variant="ghost" className="text-destructive" aria-label={`Excluir cachê de ${m.name}`} onClick={() => setMusicianToDelete(m)}><Trash2 className="h-4 w-4" /></Button></div></div>)}
+              </div>); })}
+          </CollapsibleSection>
 
-          <Card className="dashboard-block p-4 sm:p-6 border-primary/10">
-            <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-              <div className="flex items-center gap-3">
-                <div className="p-3 rounded-xl bg-primary/10">
-                  <TrendingDown className="h-6 w-6 text-primary" />
-                </div>
-                <div>
-                  <h2 className="text-xl font-semibold">Gastos Gerais</h2>
-                  <p className="text-xs text-muted-foreground">Todos os gastos registrados</p>
-                </div>
-              </div>
-              <Button className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl gap-2" onClick={() => setShowExpenseForm(true)}>
-                <Plus className="h-4 w-4" />
-                Adicionar Gasto
-              </Button>
-            </div>
-
+          <CollapsibleSection
+            title="Gastos Gerais"
+            icon={TrendingDown}
+            summary={`${filteredExpenses.length} gasto(s) · ${formatCurrency(totalFilteredExpenses)}`}
+            actions={<Button className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl gap-2" onClick={() => setShowExpenseForm(true)}><Plus className="h-4 w-4" /><span className="hidden sm:inline">Adicionar Gasto</span><span className="sm:hidden">Gasto</span></Button>}
+          >
             <Select value={category} onValueChange={setCategory}>
               <SelectTrigger aria-label="Filtrar gastos por categoria" className="finance-category-filter mb-5"><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -213,19 +211,14 @@ const Financas = () => {
                 </div>
               </div>
             )}
-          </Card>
+          </CollapsibleSection>
 
-          <Card className="dashboard-block p-4 sm:p-6">
-            <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-              <div className="flex items-center gap-3">
-                <div className="p-3 rounded-lg bg-primary/10"><HomeIcon className="h-6 w-6 text-primary" /></div>
-                <div>
-                  <h2 className="text-xl font-semibold">Despesas Fixas</h2>
-                  <p className="text-sm text-muted-foreground">Compromissos mensais</p>
-                </div>
-              </div>
-              <Button onClick={() => { setEditingFixed(undefined); setShowFixedForm(true); }}>Adicionar</Button>
-            </div>
+          <CollapsibleSection
+            title="Despesas Fixas"
+            icon={HomeIcon}
+            summary={`${fixedExpenses.length} despesa(s) · ${formatCurrency(totalFixas)} por mês`}
+            actions={<Button onClick={() => { setEditingFixed(undefined); setShowFixedForm(true); }}><Plus className="h-4 w-4 sm:mr-2" />Adicionar</Button>}
+          >
             <div className="space-y-3">
               {fixedExpenses.map(exp => (
                 <div key={exp.id} className="flex flex-wrap items-center justify-between gap-3 p-4 bg-secondary rounded-lg">
@@ -252,7 +245,7 @@ const Financas = () => {
                 <span className="text-2xl font-bold text-destructive">{formatCurrency(totalFixas)}</span>
               </div>
             </div>
-          </Card>
+          </CollapsibleSection>
 
         </TabsContent>
 
@@ -388,14 +381,15 @@ const Financas = () => {
         </div>
       </Card>
 
-          <section className="space-y-3">
+          <Card className="dashboard-block p-4 sm:p-6">
             <h2 className="text-lg font-semibold">Receitas e análises</h2>
-            <div className="flex flex-wrap gap-3">
+            <p className="mt-1 text-sm text-muted-foreground">Consulte receitas e relatórios detalhados</p>
+            <div className="mt-5 flex flex-wrap gap-3">
               <Button onClick={() => navigate('/receitas')}>Gerenciar Receitas</Button>
               <Button variant="outline" onClick={() => navigate('/panorama')}>Panorama Visual</Button>
               <Button variant="outline" onClick={() => navigate('/analises')}>Análise por Evento</Button>
             </div>
-          </section>
+          </Card>
         </TabsContent>
       </Tabs>
     </div>

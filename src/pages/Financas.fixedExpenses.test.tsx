@@ -24,7 +24,19 @@ beforeEach(() => {
   mocks.status.mockResolvedValue(true);
 });
 
-const setup = () => render(<MemoryRouter><Financas /></MemoryRouter>);
+const setup = () => {
+  const result = render(<MemoryRouter><Financas /></MemoryRouter>);
+  fireEvent.click(screen.getByRole('button', { name: 'Despesas Fixas: abrir ou fechar detalhes' }));
+  return result;
+};
+
+it('inicia recolhida e mantém a ação de adicionar acessível', () => {
+  render(<MemoryRouter><Financas /></MemoryRouter>);
+  expect(screen.queryByRole('switch', { name: 'Ativar ou desativar Aluguel' })).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Adicionar' })).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: 'Despesas Fixas: abrir ou fechar detalhes' }));
+  expect(screen.getByRole('switch', { name: 'Ativar ou desativar Aluguel' })).toBeVisible();
+});
 
 it('cancelar a confirmação não exclui a despesa', () => {
   setup();

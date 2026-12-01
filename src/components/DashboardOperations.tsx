@@ -9,6 +9,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import CollapsibleSection from '@/components/CollapsibleSection';
 
 const EXPENSE_LABELS: Record<string, string> = { combustivel: 'Combustível', roupas: 'Visual e cuidados pessoais', equipamentos: 'Equipamentos', alimentacao: 'Alimentação', transporte: 'Transporte', manutencao: 'Manutenção', musicos: 'Músicos', outros: 'Outros' };
 
@@ -38,11 +39,14 @@ export default function DashboardOperations({ hidden = false, goalOnly = false }
       {upcomingEvents.length === 0 && <p className="text-sm text-muted-foreground">Nenhum evento futuro agendado</p>}
       {upcomingEvents.map(event => <Card key={event.id} className="dashboard-block p-0"><CardContent className="p-4"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><h3 className="font-semibold break-words">{event.title}</h3><p className="flex flex-wrap items-center gap-1.5 mt-2 text-xs text-muted-foreground"><Clock className="h-3 w-3" />{formatDateBR(event.date)} às {event.startTime}</p>{event.local && <p className="mt-1 text-xs text-muted-foreground break-words">{event.local}</p>}</div><Badge variant="outline" className="shrink-0">{event.tipo}</Badge></div></CardContent></Card>)}
     </section>
-    <section aria-labelledby="recent-expenses-title" className="dashboard-block space-y-2">
-      <div className="flex items-center justify-between gap-3"><h2 id="recent-expenses-title" className="dashboard-block-title">Gastos Recentes</h2><Button size="icon" variant="ghost" aria-label="Ver todos os gastos" onClick={() => navigate('/financas')}><ArrowUpRight className="h-5 w-5" /></Button></div>
+    <CollapsibleSection
+      title="Gastos Recentes"
+      summary={`${generalExpenses.length} gasto(s) registrado(s)`}
+      actions={<Button size="icon" variant="ghost" aria-label="Ver todos os gastos" onClick={() => navigate('/financas')}><ArrowUpRight className="h-5 w-5" /></Button>}
+    >
       {generalExpenses.length === 0 && <p className="text-sm text-muted-foreground">Nenhum gasto registrado ainda. Use o atalho “Gasto” para lançar o primeiro.</p>}
-      <ul className="divide-y divide-border">{generalExpenses.slice(0, 5).map(expense => <li key={expense.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div className="min-w-0"><p className="font-medium break-words">{expense.descricao}</p><p className="text-xs text-muted-foreground">{formatDateBR(expense.data)} · {EXPENSE_LABELS[expense.categoria] ?? expense.categoria}</p></div><span className="text-destructive font-semibold tabular-nums">{hidden ? PRIVATE_CURRENCY : `-${money(expense.valor)}`}</span></li>)}</ul>
-    </section>
+      <ul className="divide-y divide-border">{generalExpenses.slice(0, 5).map(expense => <li key={expense.id} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"><div className="min-w-0"><p className="font-medium break-words">{expense.descricao}</p><p className="text-xs text-muted-foreground">{formatDateBR(expense.data)} · {EXPENSE_LABELS[expense.categoria] ?? expense.categoria}</p></div><span className="text-destructive font-semibold tabular-nums">{hidden ? PRIVATE_CURRENCY : `-${money(expense.valor)}`}</span></li>)}</ul>
+    </CollapsibleSection>
     <section aria-labelledby="dashboard-savings-title" className="dashboard-block space-y-3">
       <div className="flex items-center justify-between gap-3"><h2 id="dashboard-savings-title" className="dashboard-block-title">Seus Cofrinhos</h2><Button size="icon" variant="ghost" aria-label="Gerenciar cofrinhos" onClick={() => navigate('/financas')}><ArrowUpRight className="h-5 w-5" /></Button></div>
       {piggyBanks.length === 0 && <p className="text-sm text-muted-foreground">Nenhum cofrinho criado. Acesse Finanças para começar a guardar.</p>}

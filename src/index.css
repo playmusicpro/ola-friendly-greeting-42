@@ -1237,8 +1237,8 @@ body,
 
 /* Contorno brilhante com efeito Neon apenas nos botões de ação dos cartões.
    As células do calendário, as setas de mês e os títulos clicáveis da Agenda ficam de fora. */
-[class*="card"] button:not(.agenda-day-button):not(.agenda-nav-button):not(.agenda-upcoming-trigger),
-main button:not(nav button):not(.agenda-day-button):not(.agenda-nav-button):not(.agenda-upcoming-trigger) {
+[class*="card"] button:not(.agenda-day-button):not(.agenda-nav-button):not(.agenda-upcoming-trigger):not(.collapsible-block-trigger),
+main button:not(nav button):not(.agenda-day-button):not(.agenda-nav-button):not(.agenda-upcoming-trigger):not(.collapsible-block-trigger) {
   border: 1px solid rgba(168, 85, 247, 0.5) !important;
   box-shadow:
     0 0 12px rgba(168, 85, 247, 0.35),
@@ -1848,5 +1848,109 @@ footer button,
 @media (min-width: 640px) {
   .panorama-metric-card {
     flex-basis: calc(25% - 0.5625rem);
+  }
+}
+
+/* Blocos recolhíveis: cabeçalho, resumo e ações continuam visíveis quando fechados */
+.collapsible-block {
+  overflow: hidden;
+  background: hsl(var(--card) / 0.78);
+  box-shadow: none;
+}
+.dashboard-content .collapsible-block {
+  padding: 0;
+}
+.collapsible-block-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem;
+}
+.collapsible-block-trigger {
+  display: flex;
+  flex: 1 1 12rem;
+  min-width: 0;
+  min-height: 3rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.35rem;
+  border-radius: 0.75rem;
+  background: transparent;
+  color: hsl(var(--foreground));
+  text-align: left;
+}
+.collapsible-block-trigger:hover {
+  background: hsl(var(--foreground) / 0.035);
+}
+.collapsible-block-trigger:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+.collapsible-block-heading {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.75rem;
+}
+.collapsible-block-icon {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex-shrink: 0;
+  color: hsl(var(--gold));
+}
+.collapsible-block-title {
+  display: block;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.collapsible-block-summary {
+  display: block;
+  margin-top: 0.25rem;
+  color: hsl(var(--muted-foreground));
+  font-size: 0.75rem;
+  font-weight: 400;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.collapsible-block-chevron {
+  width: 1.1rem;
+  height: 1.1rem;
+  flex-shrink: 0;
+  color: hsl(var(--muted-foreground));
+  transition: transform 180ms ease;
+}
+.collapsible-block-trigger[data-state="open"] .collapsible-block-chevron {
+  transform: rotate(180deg);
+}
+.collapsible-block-actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  margin-left: auto;
+}
+.collapsible-block-content {
+  border-top: 1px solid hsl(var(--foreground) / 0.07);
+}
+.collapsible-block-inner {
+  padding: 1rem;
+}
+@media (min-width: 640px) {
+  .collapsible-block-header {
+    flex-wrap: nowrap;
+    padding: 1rem 1.25rem;
+  }
+  .collapsible-block-title {
+    font-size: 1.125rem;
+  }
+  .collapsible-block-inner {
+    padding: 1.25rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .collapsible-block-chevron {
+    transition: none;
   }
 }

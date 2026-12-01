@@ -14,3 +14,6 @@
 - [x] Revisar comprovante para serviço realizado, cabeçalho e isenção nos PDFs.
 - [x] Alinhar blocos e ações de perfil, anexo, conferência, download e compartilhamento; 26 testes passaram e PDFs conferidos; visual mobile/desktop verificado com dados de exemplo.
 - [x] Contratos: subir contrato assinado (status, ver/baixar/substituir/remover) e envio via WhatsApp com mensagem profissional editável.
+- [x] Finanças em blocos limpos, sem imagens decorativas nos indicadores, com Cachês, Gastos Gerais e Despesas Fixas recolhidos por padrão.
+- [x] Resumos, setas e ações rápidas visíveis nos cabeçalhos recolhíveis de Finanças.
+- [x] Gastos Recentes e Finanças do Mês da Dashboard com o mesmo comportamento recolhível; dock e respiro inferior preservados.
