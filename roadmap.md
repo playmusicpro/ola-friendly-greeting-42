@@ -17,3 +17,6 @@
 - [x] Finanças em blocos limpos, sem imagens decorativas nos indicadores, com Cachês, Gastos Gerais e Despesas Fixas recolhidos por padrão.
 - [x] Resumos, setas e ações rápidas visíveis nos cabeçalhos recolhíveis de Finanças.
 - [x] Gastos Recentes e Finanças do Mês da Dashboard com o mesmo comportamento recolhível; dock e respiro inferior preservados.
+- [x] Mover os sete indicadores de Finanças para o final, em grade suave e centralizada.
+- [x] Colocar Finanças do mês imediatamente abaixo de Próximo Show na Dashboard.
+- [x] Recolher por padrão Meta Atual e Seus Cofrinhos, com seta e ações preservadas.

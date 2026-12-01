@@ -101,18 +101,6 @@ export default function Dashboard() {
           </div>
         </div>
 
-        <section aria-labelledby="dash-quick-title" className="dashboard-block">
-          <h2 id="dash-quick-title" className="dashboard-block-title">Atalhos rápidos</h2>
-          <div className="grid grid-cols-4 gap-2">
-            {[
-              { label: 'Cifras', icon: Music, onClick: () => navigate('/repertorio'), aria: 'Abrir Cifras' },
-              { label: 'Gasto', icon: Receipt, onClick: () => setShowExpenseForm(true), aria: 'Adicionar Gasto' },
-              { label: 'Flyer', icon: Image, onClick: () => navigate('/flyer'), aria: 'Abrir Gerador de Flyer' },
-              { label: 'Contratos', icon: FileText, onClick: () => navigate('/contratos'), aria: 'Abrir Gerador de Contratos' },
-            ].map(action => <Button key={action.label} type="button" variant="ghost" aria-label={action.aria} onClick={action.onClick} className="dashboard-quick-chip h-auto min-w-0 px-1"><action.icon className="h-5 w-5 text-gold" /><span>{action.label}</span></Button>)}
-          </div>
-        </section>
-
         <CollapsibleSection
           title="Finanças do mês"
           summary={<>Saldo disponível · <span className="font-semibold text-gold tabular-nums">{money(monthly.saldoDisponivel)}</span></>}
@@ -130,6 +118,18 @@ export default function Dashboard() {
             </ul></CollapsibleContent>
           </Collapsible>
         </CollapsibleSection>
+
+        <section aria-labelledby="dash-quick-title" className="dashboard-block">
+          <h2 id="dash-quick-title" className="dashboard-block-title">Atalhos rápidos</h2>
+          <div className="grid grid-cols-4 gap-2">
+            {[
+              { label: 'Cifras', icon: Music, onClick: () => navigate('/repertorio'), aria: 'Abrir Cifras' },
+              { label: 'Gasto', icon: Receipt, onClick: () => setShowExpenseForm(true), aria: 'Adicionar Gasto' },
+              { label: 'Flyer', icon: Image, onClick: () => navigate('/flyer'), aria: 'Abrir Gerador de Flyer' },
+              { label: 'Contratos', icon: FileText, onClick: () => navigate('/contratos'), aria: 'Abrir Gerador de Contratos' },
+            ].map(action => <Button key={action.label} type="button" variant="ghost" aria-label={action.aria} onClick={action.onClick} className="dashboard-quick-chip h-auto min-w-0 px-1"><action.icon className="h-5 w-5 text-gold" /><span>{action.label}</span></Button>)}
+          </div>
+        </section>
 
         <DashboardOperations hidden={hidden} />
         <DashboardOperations hidden={hidden} goalOnly />

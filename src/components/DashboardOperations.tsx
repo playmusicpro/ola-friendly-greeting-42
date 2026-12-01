@@ -25,13 +25,17 @@ export default function DashboardOperations({ hidden = false, goalOnly = false }
   const activeGoal = goals.at(-1);
   const activeProgress = activeGoal ? calculateGoalProgress(activeGoal, shows, incomes, now) : null;
 
-  if (goalOnly) return activeGoal && activeProgress ? <section className="dashboard-block space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="flex items-center gap-2 dashboard-block-title min-w-0"><Target className="h-5 w-5 shrink-0 text-gold" /><span className="break-words">Meta Atual: {activeGoal.nome}</span></h2><Badge variant="outline">{activeGoal.periodo}</Badge></div>
-      <div className="flex flex-wrap justify-between gap-2 text-sm"><span className="text-muted-foreground">{money(activeProgress.realizado)} de {money(activeGoal.valorMeta)}</span><span className="text-gold font-semibold">{hidden ? '•••' : formatPercentage(activeProgress.progressoPercentual)}</span></div>
+  if (goalOnly) return activeGoal && activeProgress ? <CollapsibleSection
+      title="Meta Atual"
+      icon={Target}
+      summary={<>{activeGoal.nome} · {money(activeProgress.realizado)} de {money(activeGoal.valorMeta)}</>}
+      actions={<Button size="icon" variant="ghost" aria-label="Gerenciar meta" onClick={() => navigate('/financas')}><ArrowUpRight className="h-5 w-5" /></Button>}
+      contentClassName="space-y-3"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2"><Badge variant="outline">{activeGoal.periodo}</Badge><span className="text-gold font-semibold">{hidden ? '•••' : formatPercentage(activeProgress.progressoPercentual)}</span></div>
       <Progress value={hidden ? 0 : activeProgress.progressoPercentual} className="h-2" />
       <p className="text-xs text-muted-foreground">Faltam {money(activeProgress.restante)}</p>
-      <Button size="sm" variant="link" onClick={() => navigate('/financas')}>Gerenciar meta<ArrowUpRight className="h-4 w-4" /></Button>
-    </section> : null;
+    </CollapsibleSection> : null;
   return <>
     {alerts.length > 0 && <section aria-label="Alertas" className="space-y-3">{alerts.map(alert => <Alert key={alert.id} className={alert.type === 'danger' ? 'border-destructive/30 bg-destructive/5' : 'border-gold/20 bg-gold/5'}><AlertTriangle className="h-4 w-4" /><AlertDescription>{alert.message}</AlertDescription></Alert>)}</section>}
     <section aria-labelledby="upcoming-events-title" className="dashboard-block space-y-3">
@@ -47,10 +51,14 @@ export default function DashboardOperations({ hidden = false, goalOnly = false }
       {generalExpenses.length === 0 && <p className="text-sm text-muted-foreground">Nenhum gasto registrado ainda. Use o atalho “Gasto” para lançar o primeiro.</p>}
       <ul className="divide-y divide-border">{generalExpenses.slice(0, 5).map(expense => <li key={expense.id} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"><div className="min-w-0"><p className="font-medium break-words">{expense.descricao}</p><p className="text-xs text-muted-foreground">{formatDateBR(expense.data)} · {EXPENSE_LABELS[expense.categoria] ?? expense.categoria}</p></div><span className="text-destructive font-semibold tabular-nums">{hidden ? PRIVATE_CURRENCY : `-${money(expense.valor)}`}</span></li>)}</ul>
     </CollapsibleSection>
-    <section aria-labelledby="dashboard-savings-title" className="dashboard-block space-y-3">
-      <div className="flex items-center justify-between gap-3"><h2 id="dashboard-savings-title" className="dashboard-block-title">Seus Cofrinhos</h2><Button size="icon" variant="ghost" aria-label="Gerenciar cofrinhos" onClick={() => navigate('/financas')}><ArrowUpRight className="h-5 w-5" /></Button></div>
+    <CollapsibleSection
+      title="Seus Cofrinhos"
+      icon={PiggyBank}
+      summary={`${piggyBanks.length} cofrinho(s) cadastrado(s)`}
+      actions={<Button size="icon" variant="ghost" aria-label="Gerenciar cofrinhos" onClick={() => navigate('/financas')}><ArrowUpRight className="h-5 w-5" /></Button>}
+    >
       {piggyBanks.length === 0 && <p className="text-sm text-muted-foreground">Nenhum cofrinho criado. Acesse Finanças para começar a guardar.</p>}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">{piggyBanks.map(bank => <Card key={bank.id} className="dashboard-block p-0"><CardContent className="p-5 space-y-3"><div className="flex justify-between gap-3"><h3 className="font-semibold break-words min-w-0">{bank.nome}</h3><PiggyBank className="h-5 w-5 shrink-0 text-gold" /></div><p className="dashboard-financial-value font-semibold text-gold">{money(bank.valorAtual)}</p>{bank.objetivo && bank.objetivo > 0 && <><Progress value={hidden ? 0 : bank.valorAtual / bank.objetivo * 100} className="h-2" /><p className="text-xs text-muted-foreground">Objetivo: {money(bank.objetivo)}</p></>}</CardContent></Card>)}</div>
-    </section>
+    </CollapsibleSection>
   </>;
 }

@@ -119,17 +119,6 @@ const Financas = () => {
         </h1>
       </div>
 
-      {/* Summary Cards */}
-      <div className="finance-summary grid grid-cols-2 md:grid-cols-3 gap-3">
-        <StatCard title="Custos Totais" value={formatCurrency(monthly.totalGastos)} icon={TrendingDown} trend={`${generalExpenses.length} gasto(s) registrado(s)`} variant="default" />
-        <StatCard title="Faturamento Bruto" value={formatCurrency(monthly.faturamentoBruto)} icon={TrendingUp} />
-        <StatCard title="Lucro Líquido Real" value={formatCurrency(monthly.lucroLiquidoReal)} icon={TrendingUp} trend={`${formatPercentage(dre.margemFinal)} de margem`} />
-        <StatCard title="Saldo Disponível no Caixa" value={formatCurrency(monthly.saldoDisponivel)} icon={PiggyBank} />
-        <StatCard title="Projeção de Caixa Futura" value={formatCurrency(projection.saldo)} icon={TrendingUp} trend={`+${formatCurrency(projection.receitas)} a receber · −${formatCurrency(projection.despesas)} músicos (${projection.shows} show(s))`} />
-        <StatCard title="Cofrinhos" value={formatCurrency(totalPiggyBanks)} icon={PiggyBank} trend={`${piggyBanks.length} cofrinho(s) ativo(s)`} variant="gold" />
-        <StatCard title="Despesas Fixas" value={formatCurrency(totalFixas)} icon={HomeIcon} trend="Compromissos recorrentes" variant="default" />
-      </div>
-
       {/* Tabs */}
       <Tabs defaultValue="lancamentos" className="space-y-6">
         <TabsList aria-label="Áreas de Finanças" className="finance-segmented">
@@ -392,6 +381,19 @@ const Financas = () => {
           </Card>
         </TabsContent>
       </Tabs>
+
+      <section aria-labelledby="finance-summary-title" className="finance-summary-section">
+        <h2 id="finance-summary-title" className="text-lg font-semibold">Resumo financeiro</h2>
+        <div className="finance-summary">
+          <StatCard title="Custos Totais" value={formatCurrency(monthly.totalGastos)} icon={TrendingDown} trend={`${generalExpenses.length} gasto(s) registrado(s)`} variant="default" />
+          <StatCard title="Faturamento Bruto" value={formatCurrency(monthly.faturamentoBruto)} icon={TrendingUp} />
+          <StatCard title="Lucro Líquido Real" value={formatCurrency(monthly.lucroLiquidoReal)} icon={TrendingUp} trend={`${formatPercentage(dre.margemFinal)} de margem`} />
+          <StatCard title="Saldo Disponível no Caixa" value={formatCurrency(monthly.saldoDisponivel)} icon={PiggyBank} />
+          <StatCard title="Projeção de Caixa Futura" value={formatCurrency(projection.saldo)} icon={TrendingUp} trend={`+${formatCurrency(projection.receitas)} a receber · −${formatCurrency(projection.despesas)} músicos (${projection.shows} show(s))`} />
+          <StatCard title="Cofrinhos" value={formatCurrency(totalPiggyBanks)} icon={PiggyBank} trend={`${piggyBanks.length} cofrinho(s) ativo(s)`} variant="gold" />
+          <StatCard title="Despesas Fixas" value={formatCurrency(totalFixas)} icon={HomeIcon} trend="Compromissos recorrentes" variant="default" />
+        </div>
+      </section>
     </div>
   );
 };

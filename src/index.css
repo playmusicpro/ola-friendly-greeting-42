@@ -785,11 +785,40 @@ All colors MUST be HSL.
   .finance-page {
     padding-bottom: 24px;
   }
+  .finance-summary-section {
+    width: 100%;
+    margin-inline: auto;
+  }
+  .finance-summary-section > h2 {
+    margin-bottom: 0.75rem;
+    text-align: center;
+  }
+  .finance-summary {
+    display: flex;
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-inline: auto;
+  }
   .finance-page .finance-summary > div {
+    flex: 0 1 calc(50% - 0.375rem);
+    min-width: 0;
+    min-height: 10rem;
     padding: 16px;
+    border-color: hsl(var(--foreground) / 0.08);
+    background: hsl(var(--card) / 0.78);
+    box-shadow: none;
+    text-align: center;
+  }
+  .finance-page .finance-summary > div:hover {
+    box-shadow: none;
   }
   .finance-summary > div > div {
+    height: 100%;
     flex-direction: column-reverse;
+    align-items: center;
+    justify-content: center;
     gap: 10px;
   }
   .finance-summary p {
@@ -802,9 +831,14 @@ All colors MUST be HSL.
   .finance-summary p.text-xs {
     font-size: 11px;
   }
+  @media (max-width: 767px) {
+    .finance-page .finance-summary > div:last-child:nth-child(odd) {
+      flex-basis: 100%;
+    }
+  }
   @media (min-width: 768px) {
-    .finance-summary > div > div {
-      flex-direction: row;
+    .finance-page .finance-summary > div {
+      flex-basis: calc(25% - 0.5625rem);
     }
   }
   .dashboard-stage {
