@@ -1,5 +1,6 @@
 import { jsPDF } from 'jspdf';
 import { PDFDocument } from 'pdf-lib';
+import { PLAY_PRO_LOGO_JPEG, PLAY_PRO_LOGO_RATIO } from './playProLogoData';
 import { buildDocumentSections, documentModels, validateDocument, type DocumentDraft } from './musicianDocuments';
 
 export const MAX_ATTACHMENT_BYTES = 15 * 1024 * 1024;
@@ -13,8 +14,15 @@ export async function generateMusicianPdf(draft: DocumentDraft, attachment?: Fil
   if (attachment) { const invalid = validateAttachment(attachment); if (invalid) throw new Error(invalid); }
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
   let y = 35;
-  doc.setFont('helvetica', 'bold'); doc.setFontSize(16); doc.text('PLAY PRO', 20, 18);
-  doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.text('Assistente Pessoal de Gerenciamento Artístico', 20, 25);
+  doc.setFillColor(245, 246, 250); doc.rect(0, 0, 210, 30, 'F');
+  doc.setDrawColor(200, 170, 80); doc.setLineWidth(0.6); doc.line(0, 30, 210, 30);
+  const logoH = 13; let textX = 20;
+  try { doc.addImage(PLAY_PRO_LOGO_JPEG, 'JPEG', 20, 8.5, logoH * PLAY_PRO_LOGO_RATIO, logoH); textX = 20 + logoH * PLAY_PRO_LOGO_RATIO + 4; } catch { textX = 20; }
+  doc.setTextColor(15, 20, 35);
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(16); doc.text('PLAY PRO', textX, 15.5);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.text('Assistente Pessoal de Gerenciamento Artístico', textX, 21.5);
+  doc.setTextColor(0, 0, 0);
+  y = 40;
   const write = (text: string, bold = false) => {
     doc.setFont('helvetica', bold ? 'bold' : 'normal'); doc.setFontSize(bold ? 12 : 10);
     const lines = doc.splitTextToSize(text, 170) as string[];
