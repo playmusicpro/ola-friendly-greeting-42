@@ -401,6 +401,133 @@ export type Database = {
         }
         Relationships: []
       }
+      musician_documents: {
+        Row: {
+          attachment_path: string | null
+          created_at: string
+          id: string
+          model: string
+          payload: Json
+          pdf_path: string
+          show_id: string | null
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          attachment_path?: string | null
+          created_at?: string
+          id?: string
+          model: string
+          payload: Json
+          pdf_path: string
+          show_id?: string | null
+          title: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          attachment_path?: string | null
+          created_at?: string
+          id?: string
+          model?: string
+          payload?: Json
+          pdf_path?: string
+          show_id?: string | null
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "musician_documents_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      musician_legal_profiles: {
+        Row: {
+          bank_details: string
+          city: string
+          complement: string
+          created_at: string
+          email: string
+          full_name: string
+          marital_status: string
+          nationality: string
+          neighborhood: string
+          number: string
+          phone: string
+          pix_key: string
+          profession: string
+          rg: string
+          rg_issuer: string
+          state: string
+          street: string
+          tax_id: string
+          updated_at: string
+          user_id: string
+          zip_code: string
+        }
+        Insert: {
+          bank_details?: string
+          city?: string
+          complement?: string
+          created_at?: string
+          email?: string
+          full_name?: string
+          marital_status?: string
+          nationality?: string
+          neighborhood?: string
+          number?: string
+          phone?: string
+          pix_key?: string
+          profession?: string
+          rg?: string
+          rg_issuer?: string
+          state?: string
+          street?: string
+          tax_id?: string
+          updated_at?: string
+          user_id: string
+          zip_code?: string
+        }
+        Update: {
+          bank_details?: string
+          city?: string
+          complement?: string
+          created_at?: string
+          email?: string
+          full_name?: string
+          marital_status?: string
+          nationality?: string
+          neighborhood?: string
+          number?: string
+          phone?: string
+          pix_key?: string
+          profession?: string
+          rg?: string
+          rg_issuer?: string
+          state?: string
+          street?: string
+          tax_id?: string
+          updated_at?: string
+          user_id?: string
+          zip_code?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "musician_legal_profiles_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       my_musicians: {
         Row: {
           created_at: string
