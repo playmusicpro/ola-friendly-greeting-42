@@ -174,7 +174,7 @@ const Financas = () => {
                 <SelectItem value="alimentacao">Alimentação</SelectItem>
                 <SelectItem value="equipamentos">Equipamentos</SelectItem>
                 <SelectItem value="musicos">Músicos</SelectItem>
-                <SelectItem value="roupas">Roupas</SelectItem>
+                <SelectItem value="roupas">Visual e cuidados pessoais</SelectItem>
                 <SelectItem value="transporte">Transporte</SelectItem>
                 <SelectItem value="manutencao">Manutenção</SelectItem>
               </SelectContent>

@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Calendar, CalendarDays, Clock, ArrowUpRight, Plus, ChevronRight, PiggyBank, Eye, EyeOff, Edit, Copy, Share2 } from 'lucide-react';
+import { Calendar, CalendarDays, Clock, ArrowUpRight, Plus, ChevronRight, PiggyBank, Eye, EyeOff, Edit, Copy, Share2, MoreHorizontal, ChevronDown, Receipt, Target } from 'lucide-react';
 import ProfileAvatar from '@/components/ProfileAvatar';
-import ModuleArtwork from '@/components/ModuleArtwork';
 import concertImage from '@/assets/dashboard-concert.jpg';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Badge } from '@/components/ui/badge';
 import { useProfile } from '@/hooks/useProfile';
 import { useFinancialData } from '@/hooks/useFinancialData';
@@ -49,13 +49,11 @@ export default function Dashboard() {
   useShowNotifications(shows);
   const monthly = calculateMonthlyFinancials(shows, expenses, fixedExpenses, incomes, new Date(), { goalMovements, piggyBanks });
   const projection = calculateProjectedRevenue(shows);
-  const metrics = [
-    { title: 'Faturamento Bruto', value: monthly.faturamentoBruto, module: '/financas' },
-    { title: 'Custos Totais', value: monthly.totalGastos, module: '/receitas' },
-    { title: 'Lucro Líquido Real', value: monthly.lucroLiquidoReal, module: '/financas' },
-    { title: 'Faturamento Projetado', value: projection.faturamentoProjetado, module: '/financas' },
-    { title: 'Projeção de Caixa Futura', value: monthly.projecaoCaixa, module: '/financas' },
-    { title: 'Reservas', value: piggyBanks.reduce((sum, bank) => sum + bank.valorAtual, 0), module: 'savings' },
+  const details = [
+    { title: 'Lucro líquido real', hint: hidden ? 'Entradas menos todos os custos' : `Entradas menos todos os custos · ${formatPercentage(monthly.dre.margemFinal)} de margem`, value: monthly.lucroLiquidoReal },
+    { title: 'Faturamento projetado', hint: 'Cachês de shows ainda não realizados', value: projection.faturamentoProjetado },
+    { title: 'Projeção de caixa futura', hint: 'Saldo esperado após receber o que falta', value: monthly.projecaoCaixa },
+    { title: 'Reservas', hint: 'Total guardado nos cofrinhos', value: piggyBanks.reduce((sum, bank) => sum + bank.valorAtual, 0) },
   ];
   return <>
     <Onboarding isOpen={showOnboarding} onComplete={completeOnboarding} onClose={() => setShowOnboarding(false)} />
@@ -64,7 +62,7 @@ export default function Dashboard() {
     <PiggyBankForm open={showPiggyForm} onOpenChange={setShowPiggyForm} onSubmit={data => { void addPiggyBank(data); }} />
     <ShowForm open={showEventForm} onOpenChange={setShowEventForm} onSubmit={addShow} />
     <ShowForm open={editingNextShow && !!nextShowRecord} onOpenChange={setEditingNextShow} initialData={nextShowRecord} onSubmit={data => nextShowRecord ? updateShow(nextShowRecord.id, data) : false} />
-    <div className="dashboard-content space-y-5">
+    <div className="dashboard-content space-y-5 pb-[calc(8rem+env(safe-area-inset-bottom))]">
       <header className="flex items-center gap-3 pb-1"><ProfileAvatar name={displayName} /><h1 className="text-base font-bold min-w-0 truncate">Olá, {displayName.split(' ')[0].toUpperCase()}</h1><Button className="ml-auto shrink-0 text-gold" variant="ghost" size="icon" aria-label={hidden ? 'Mostrar valores' : 'Ocultar valores'} title={hidden ? 'Mostrar valores' : 'Ocultar valores'} aria-pressed={hidden} onClick={() => setHidden(value => !value)}>{hidden ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}</Button></header>
         <div
           className="next-show-vip"
@@ -90,48 +88,52 @@ export default function Dashboard() {
               </div>
               <Button variant="ghost" size="icon" aria-label={nextShow ? 'Ver próximo show' : 'Adicionar show'} className="shrink-0 rounded-full border border-gold/20 text-gold" onClick={event => { event.stopPropagation(); nextShow ? navigate('/agenda') : setShowEventForm(true); }}>{nextShow ? <ArrowUpRight className="h-5 w-5" /> : <Plus className="h-5 w-5" />}</Button>
             </div>
-            {nextShow && <div className="mt-4 flex flex-wrap gap-2" onClick={event => event.stopPropagation()} onKeyDown={event => event.stopPropagation()}>
-              <GoogleCalendarShowButton show={nextShow} />
-              <OpenInMapsButton destination={nextShow.address || nextShow.local} />
-              {nextShowRecord && <>
-                <Button variant="outline" size="sm" aria-label="Editar próximo show" onClick={() => setEditingNextShow(true)}><Edit className="h-4 w-4 mr-1" />Editar</Button>
-                <Button variant="outline" size="sm" aria-label="Duplicar próximo show" onClick={() => duplicateShow(nextShowRecord.id)}><Copy className="h-4 w-4 mr-1" />Duplicar</Button>
-              </>}
-              <Button variant="outline" size="sm" aria-label="Compartilhar próximo show no WhatsApp" onClick={shareNextShow}><Share2 className="h-4 w-4 mr-1" />WhatsApp</Button>
-            </div>}
-            <Button variant="outline" className="dashboard-itinerary mt-5 gap-2 text-xs" onClick={event => { event.stopPropagation(); navigate('/agenda'); }}>Ver Roteiro do Show<ChevronRight className="h-4 w-4" /></Button>
+            <div className="mt-5 flex flex-wrap items-center gap-2" onClick={event => event.stopPropagation()} onKeyDown={event => event.stopPropagation()}>
+              <Button variant="outline" className="dashboard-itinerary gap-2 text-xs" onClick={() => navigate('/agenda')}>Ver Roteiro do Show<ChevronRight className="h-4 w-4" /></Button>
+              {nextShow && <Popover>
+                <PopoverTrigger asChild><Button variant="ghost" size="sm" className="gap-1.5 text-xs text-muted-foreground" aria-label="Mais ações do próximo show"><MoreHorizontal className="h-4 w-4" />Mais ações</Button></PopoverTrigger>
+                <PopoverContent align="start" className="w-60 p-2"><div className="flex flex-col gap-1.5 [&>*]:w-full [&>*]:justify-start">
+                  <GoogleCalendarShowButton show={nextShow} />
+                  <OpenInMapsButton destination={nextShow.address || nextShow.local} />
+                  {nextShowRecord && <>
+                    <Button variant="outline" size="sm" aria-label="Editar próximo show" onClick={() => setEditingNextShow(true)}><Edit className="h-4 w-4 mr-1" />Editar</Button>
+                    <Button variant="outline" size="sm" aria-label="Duplicar próximo show" onClick={() => duplicateShow(nextShowRecord.id)}><Copy className="h-4 w-4 mr-1" />Duplicar</Button>
+                  </>}
+                  <Button variant="outline" size="sm" aria-label="Compartilhar próximo show no WhatsApp" onClick={shareNextShow}><Share2 className="h-4 w-4 mr-1" />WhatsApp</Button>
+                </div></PopoverContent>
+              </Popover>}
+            </div>
           </div>
         </div>
 
-        <Card className="thematic-card"><ModuleArtwork module="/financas" /><CardContent className="p-5"><div className="flex justify-between items-center gap-3"><h2 className="text-sm text-muted-foreground">Saldo Disponível no Caixa · Mês</h2><Button variant="ghost" size="icon" aria-label="Abrir Finanças" onClick={() => navigate('/financas')}><ArrowUpRight className="h-4 w-4 text-gold" /></Button></div><p className="dashboard-financial-value text-gold font-semibold mt-2">{money(monthly.saldoDisponivel)}</p><div className="flex flex-wrap justify-between gap-3 mt-4 text-xs text-muted-foreground"><span>Gastos: {money(monthly.totalGastos)}</span><span>Reservas: {money(piggyBanks.reduce((sum, bank) => sum + bank.valorAtual, 0))}</span></div></CardContent></Card>
-        {/* Quick Actions */}
-        <Card className="p-6 shadow-lg border-primary/10">
-          <h2 className="text-xl font-semibold mb-4 text-gold">Atalhos Rápidos</h2>
-          <div className="dashboard-quick-actions grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <Button onClick={() => setShowEventForm(true)} className="module-navigation h-auto py-6 flex-col gap-3 w-full">
-              <ModuleArtwork module="show" />
-              <Plus className="h-7 w-7" />
-              <span className="font-semibold">Adicionar Show</span>
-            </Button>
-            <Button onClick={() => setShowExpenseForm(true)} className="module-navigation h-auto py-6 flex-col gap-3 w-full">
-              <ModuleArtwork module="/financas" />
-              <Plus className="h-7 w-7" />
-              <span className="font-semibold">Adicionar Gasto</span>
-            </Button>
-            <Button onClick={() => setShowGoalForm(true)} className="module-navigation h-auto py-6 flex-col gap-3 w-full">
-              <ModuleArtwork module="/analises" />
-              <Plus className="h-7 w-7" />
-              <span className="font-semibold">Adicionar Meta</span>
-            </Button>
-            <Button onClick={() => setShowPiggyForm(true)} className="module-navigation h-auto py-6 flex-col gap-3 w-full">
-              <ModuleArtwork module="savings" />
-              <PiggyBank className="h-7 w-7" />
-              <span className="font-semibold">Adicionar Cofrinho</span>
-            </Button>
+        <section aria-labelledby="dash-quick-title" className="dashboard-block">
+          <h2 id="dash-quick-title" className="dashboard-block-title">Atalhos rápidos</h2>
+          <div className="grid grid-cols-4 gap-2">
+            {[
+              { label: 'Show', icon: Plus, onClick: () => setShowEventForm(true), aria: 'Adicionar Show' },
+              { label: 'Gasto', icon: Receipt, onClick: () => setShowExpenseForm(true), aria: 'Adicionar Gasto' },
+              { label: 'Meta', icon: Target, onClick: () => setShowGoalForm(true), aria: 'Adicionar Meta' },
+              { label: 'Cofrinho', icon: PiggyBank, onClick: () => setShowPiggyForm(true), aria: 'Adicionar Cofrinho' },
+            ].map(action => <button key={action.label} type="button" aria-label={action.aria} onClick={action.onClick} className="dashboard-quick-chip"><action.icon className="h-5 w-5 text-gold" /><span>{action.label}</span></button>)}
           </div>
-        </Card>
+        </section>
 
-        <div className="grid grid-cols-2 gap-3 sm:gap-5">{metrics.map(metric => <Card key={metric.title} className="thematic-card min-w-0"><ModuleArtwork module={metric.module} /><CardContent className="p-4 sm:p-5"><h2 className="text-sm text-muted-foreground">{metric.title}</h2><p className="dashboard-financial-value mt-3 font-semibold text-gold tabular-nums">{money(metric.value)}</p>{metric.title === 'Lucro Líquido Real' && !hidden && <Badge variant="outline" className="mt-3 text-xs text-gold">{formatPercentage(monthly.dre.margemFinal)} de margem</Badge>}</CardContent></Card>)}</div>
+        <section aria-labelledby="dash-money-title" className="dashboard-block">
+          <div className="flex items-center justify-between gap-3"><h2 id="dash-money-title" className="dashboard-block-title">Finanças do mês</h2><Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Abrir Finanças" onClick={() => navigate('/financas')}><ArrowUpRight className="h-4 w-4 text-gold" /></Button></div>
+          <p className="text-xs text-muted-foreground">Saldo disponível no caixa</p>
+          <p className="dashboard-financial-value text-gold font-semibold tabular-nums">{money(monthly.saldoDisponivel)}</p>
+          <div className="grid grid-cols-2 gap-3 mt-4">
+            <div className="dashboard-mini-stat"><p className="text-xs text-muted-foreground">Entradas realizadas</p><p className="mt-1 font-semibold tabular-nums text-success">{money(monthly.faturamentoBruto)}</p></div>
+            <div className="dashboard-mini-stat"><p className="text-xs text-muted-foreground">Gastos do mês</p><p className="mt-1 font-semibold tabular-nums text-destructive">{money(monthly.totalGastos)}</p></div>
+          </div>
+          <Collapsible className="mt-3">
+            <CollapsibleTrigger className="group flex w-full items-center justify-between rounded-lg py-2 text-xs font-medium text-muted-foreground hover:text-foreground">Lucro, projeções e reservas<ChevronDown className="h-4 w-4 transition-transform group-data-[state=open]:rotate-180" /></CollapsibleTrigger>
+            <CollapsibleContent><ul className="divide-y divide-border/60 text-sm">
+              {details.map(item => <li key={item.title} className="flex items-start justify-between gap-3 py-2.5"><div className="min-w-0"><p className="font-medium">{item.title}</p><p className="text-xs text-muted-foreground">{item.hint}</p></div><span className="shrink-0 font-semibold tabular-nums text-gold">{money(item.value)}</span></li>)}
+            </ul></CollapsibleContent>
+          </Collapsible>
+        </section>
+
         <DashboardOperations hidden={hidden} />
         <FounderVipDialog />
     </div>

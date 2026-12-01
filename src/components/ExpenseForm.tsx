@@ -136,7 +136,7 @@ export function ExpenseForm({ open, onOpenChange, onSubmit, initialData }: Expen
                     </FormControl>
                     <SelectContent>
                       <SelectItem value="combustivel">Combustível</SelectItem>
-                      <SelectItem value="roupas">Roupas</SelectItem>
+                      <SelectItem value="roupas">Visual e cuidados pessoais</SelectItem>
                       <SelectItem value="equipamentos">Equipamentos</SelectItem>
                       <SelectItem value="alimentacao">Alimentação</SelectItem>
                       <SelectItem value="transporte">Transporte</SelectItem>
