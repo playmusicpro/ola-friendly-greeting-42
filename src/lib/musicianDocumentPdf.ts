@@ -55,9 +55,9 @@ export function downloadDocument(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob); const anchor = document.createElement('a'); anchor.href = url; anchor.download = filename; anchor.click(); setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 export async function shareDocument(blob: Blob, filename: string, message: string): Promise<'shared' | 'manual'> {
-  const file = new File([blob], filename, { type: 'application/pdf' });
+  const file = new File([blob], filename, { type: blob.type || 'application/pdf' });
   if (navigator.canShare?.({ files: [file] }) && navigator.share) { await navigator.share({ files: [file], text: message, title: 'Play Pro' }); return 'shared'; }
   downloadDocument(blob, filename);
-  window.open(`https://wa.me/?text=${encodeURIComponent(message + '\nSegue o documento em PDF.')}`, '_blank', 'noopener,noreferrer');
+  window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer');
   return 'manual';
 }
