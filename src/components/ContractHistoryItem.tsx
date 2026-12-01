@@ -18,10 +18,10 @@ const errMsg = (e: unknown) => e instanceof Error ? e.message : 'Não foi possí
 export default function ContractHistoryItem({ item }: { item: HistoryDoc }) {
   const { readPdf, uploadSigned, removeSigned } = useMusicianDocuments();
   const [busy, setBusy] = useState(false); const [waOpen, setWaOpen] = useState(false); const [confirmRemove, setConfirmRemove] = useState(false);
-  const [message, setMessage] = useState('');
+  const [message, setMessage] = useState(''); const [uploadError, setUploadError] = useState('');
   const input = useRef<HTMLInputElement>(null);
   const draft = (item.payload || {}) as Partial<DocumentDraft>;
-  const isContract = item.model !== 'receipt'; const signed = !!item.signed_path;
+  const isContract = true; const signed = !!item.signed_path;
   const fileOf = (path: string) => `playpro-${item.id}${path.includes('assinado') ? '-assinado' : ''}.${path.split('.').pop()}`;
   const mainPath = signed ? item.signed_path! : item.pdf_path;
 
@@ -29,7 +29,7 @@ export default function ContractHistoryItem({ item }: { item: HistoryDoc }) {
   const download = (path: string) => run(async () => downloadDocument(await readPdf(path), fileOf(path)));
   const view = (path: string) => run(async () => { const blob = await readPdf(path); const url = URL.createObjectURL(blob); window.open(url, '_blank', 'noopener'); setTimeout(() => URL.revokeObjectURL(url), 60000); });
   const share = () => run(async () => { if (await shareDocument(await readPdf(mainPath), fileOf(mainPath), item.title) === 'manual') toast.info('Arquivo baixado. Anexe-o à conversa do WhatsApp.'); });
-  const onFile = (file?: File) => { if (!file) return; uploadSigned.mutate({ id: item.id, file, previous: item.signed_path }, { onSuccess: () => toast.success('Contrato assinado anexado'), onError: e => toast.error(errMsg(e)) }); if (input.current) input.current.value = ''; };
+  const onFile = (file?: File) => { if (!file) return; setUploadError(''); if (!['application/pdf','image/jpeg','image/png'].includes(file.type)) { setUploadError('Formato inválido. Envie PDF, JPG ou PNG.'); return; } if (file.size > 15 * 1024 * 1024) { setUploadError('Arquivo acima de 15 MB.'); return; } uploadSigned.mutate({ id: item.id, file, previous: item.signed_path }, { onSuccess: () => toast.success('Contrato assinado anexado'), onError: e => { setUploadError(errMsg(e)); toast.error(errMsg(e)); } }); if (input.current) input.current.value = ''; };
   const openWa = () => { setMessage(buildContractMessage(draft, signed)); setWaOpen(true); };
   const phone = whatsappDigits(draft.client?.phone);
   const sendWa = () => { window.open(`https://wa.me/${phone ?? ''}?text=${encodeURIComponent(message)}`, '_blank', 'noopener'); };
@@ -50,9 +50,10 @@ export default function ContractHistoryItem({ item }: { item: HistoryDoc }) {
         <Button size="sm" variant="outline" className="rounded-lg text-destructive" disabled={working} onClick={() => setConfirmRemove(true)}><Trash2 />Remover</Button>
       </div>
     </div>}
+    {uploadError && <p role="alert" className="text-sm text-destructive">Falha no envio: {uploadError} Tente novamente.</p>}
     <input ref={input} type="file" accept="application/pdf,image/jpeg,image/png" className="hidden" aria-label="Arquivo do contrato assinado" onChange={e => onFile(e.target.files?.[0])} />
     <div className="flex flex-wrap gap-2">
-      {isContract && !signed && <Button size="sm" className="rounded-lg" disabled={working} onClick={() => input.current?.click()}><Upload />{uploadSigned.isPending ? 'Enviando…' : 'Subir Contrato Assinado'}</Button>}
+      {!signed && <Button size="sm" className="rounded-lg bg-gold text-black hover:bg-gold/90" disabled={working} onClick={() => input.current?.click()}><Upload />{uploadSigned.isPending ? 'Enviando…' : 'Subir Contrato Assinado'}</Button>}
       {isContract && <Button size="sm" variant={signed ? 'default' : 'outline'} className={`rounded-lg ${signed ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : ''}`} disabled={working} onClick={openWa}><MessageCircle />Enviar via WhatsApp</Button>}
       <Button size="sm" variant="outline" className="rounded-lg" disabled={working} onClick={() => download(item.pdf_path)}><Download />{signed ? 'PDF original' : 'Baixar PDF'}</Button>
       {!isContract && <Button size="sm" variant="outline" className="rounded-lg" disabled={working} onClick={share}><Share2 />Compartilhar</Button>}

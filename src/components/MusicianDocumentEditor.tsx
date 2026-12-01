@@ -18,7 +18,7 @@ import LegalProfileFields from './LegalProfileFields';
 import type { Show } from '@/types';
 import { toast } from 'sonner';
 
-export default function MusicianDocumentEditor({ initialShow, receiptOnly = false, initialModel = 'receipt' }: { initialShow?: Show; receiptOnly?: boolean; initialModel?: DocumentModel }) {
+export default function MusicianDocumentEditor({ initialShow, receiptOnly = false, initialModel = 'receipt', onSaved }: { initialShow?: Show; receiptOnly?: boolean; initialModel?: DocumentModel; onSaved?: () => void }) {
   const { profile: legal, isLoading, error: legalError } = useLegalProfile();
   const { profile: basic, isLoading: basicLoading } = useProfile();
   const { save } = useMusicianDocuments(); const { shows } = useFinancialData();
@@ -41,7 +41,7 @@ export default function MusicianDocumentEditor({ initialShow, receiptOnly = fals
     try {
       const pdf = await generateMusicianPdf(draft, attachment);
       if (action === 'download') { downloadDocument(pdf, name); toast.success('PDF gerado com sucesso'); }
-      if (action === 'save') { await save.mutateAsync({ draft, pdf, attachment }); toast.success('Documento salvo no histórico'); }
+      if (action === 'save') { await save.mutateAsync({ draft, pdf, attachment }); toast.success('Documento salvo no histórico'); onSaved?.(); }
       if (action === 'share') {
         const result = await shareDocument(pdf, name, `${documentModels[draft.model]}\n${draft.event || draft.venue} · ${draft.date.split('-').reverse().join('/')}\nContratado: ${draft.contractor.full_name}\nCachê: ${formatCurrency(draft.fee)} · Saldo: ${formatCurrency(documentBalance(draft))}`);
         if (result === 'manual') toast.info('PDF baixado. Anexe o arquivo à conversa do WhatsApp.');
