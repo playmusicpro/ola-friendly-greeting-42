@@ -101,17 +101,24 @@ export function generateFinancialReportPdf(report: FinancialReport, artist: stri
   if (!report.distribution.length) { text('Nenhuma despesa registrada no período.', M, y + 2, 8.5, 'normal', MUTED); y += 8; }
   else {
     const dist = report.distribution.slice(0, 10);
-    doc.setFillColor(240, 242, 246); doc.rect(M, y, CW, 5, 'F');
-    let sx = M; dist.forEach(c => { const w = CW * c.pct / 100; doc.setFillColor(...hexOrHsl(c.color)); doc.rect(sx, y, w, 5, 'F'); sx += w; });
-    y += 9;
-    const half = CW / 2 - 3;
-    dist.forEach((c, i) => {
-      const x = M + (i % 2) * (half + 6), ry = y + Math.floor(i / 2) * 9;
-      doc.setFillColor(...hexOrHsl(c.color)); doc.circle(x + 1.5, ry - 1, 1.5, 'F');
-      text(c.name, x + 5, ry, 8.5, 'bold'); text(`${brl(c.value)} · ${pc(c.pct)}`, x + half, ry, 8.5, 'normal', MUTED, { align: 'right' });
-      doc.setFillColor(238, 240, 245); doc.rect(x + 5, ry + 1.6, half - 5, 1.6, 'F'); doc.setFillColor(...hexOrHsl(c.color)); doc.rect(x + 5, ry + 1.6, (half - 5) * c.pct / 100, 1.6, 'F');
+    const R = 24, cx = M + R + 2, cy = y + R + 1;
+    let ang = -Math.PI / 2;
+    dist.forEach(c => {
+      const sweep = 2 * Math.PI * c.pct / 100; if (sweep <= 0) return;
+      doc.setFillColor(...hexOrHsl(c.color));
+      const steps = Math.max(2, Math.ceil(sweep / 0.08));
+      for (let i = 0; i < steps; i++) { const a1 = ang + sweep * i / steps, a2 = ang + sweep * (i + 1) / steps + 0.004; doc.triangle(cx, cy, cx + R * Math.cos(a1), cy + R * Math.sin(a1), cx + R * Math.cos(a2), cy + R * Math.sin(a2), 'F'); }
+      ang += sweep;
     });
-    y += Math.ceil(dist.length / 2) * 9 + 2;
+    doc.setDrawColor(255, 255, 255); doc.setLineWidth(0.5); ang = -Math.PI / 2;
+    if (dist.length > 1) dist.forEach(c => { doc.line(cx, cy, cx + R * Math.cos(ang), cy + R * Math.sin(ang)); ang += 2 * Math.PI * c.pct / 100; });
+    const lx0 = M + 2 * R + 12, lw = W - M - lx0, step = Math.min(5, (2 * R + 2) / dist.length);
+    dist.forEach((c, i) => {
+      const ry = y + 4 + i * step;
+      doc.setFillColor(...hexOrHsl(c.color)); doc.circle(lx0 + 1.5, ry - 1, 1.5, 'F');
+      text(c.name, lx0 + 5, ry, 8.5, 'bold'); text(pc(c.pct), lx0 + lw - 34, ry, 8.5, 'normal', MUTED, { align: 'right' }); text(brl(c.value), lx0 + lw, ry, 8.5, 'normal', INK, { align: 'right' });
+    });
+    y += 2 * R + 6;
   }
   y = section('Inteligência financeira', y + 2);
   if (ins.ranking) {

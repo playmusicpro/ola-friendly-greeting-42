@@ -11,6 +11,7 @@ import { buildFinancialReport, reportPeriod, type ReportInput, type ReportKind }
 import { generateFinancialReportPdf } from '@/lib/financialReportPdf';
 import { downloadDocument, shareDocument } from '@/lib/musicianDocumentPdf';
 import { formatCurrency } from '@/lib/calculations';
+import { Cell, Pie, PieChart, ResponsiveContainer } from 'recharts';
 
 type Props = { open: boolean; onOpenChange: (open: boolean) => void; data: ReportInput; artist: string };
 const ymOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
@@ -39,6 +40,8 @@ export default function FinancialReportDialog({ open, onOpenChange, data, artist
     return () => clearTimeout(id);
   }, [open, report, artist]);
 
+  const monthOptions = Array.from({ length: 24 }, (_, i) => { const d = new Date(now.getFullYear(), now.getMonth() - i, 1); return { v: ymOf(d), l: d.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }) }; });
+  if (!monthOptions.some(o => o.v === ym)) { const [yy, mm] = ym.split('-').map(Number); monthOptions.unshift({ v: ym, l: new Date(yy, mm - 1, 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }) }); }
   const years = Array.from({ length: 5 }, (_, i) => now.getFullYear() - i);
   const k = report.kpis;
   const tiles = [
@@ -53,7 +56,8 @@ export default function FinancialReportDialog({ open, onOpenChange, data, artist
         <DialogTitle>Relatório financeiro</DialogTitle>
         <DialogDescription>Escolha o período, confira a prévia e baixe ou compartilhe o PDF.</DialogDescription>
       </DialogHeader>
-      <div className="space-y-3">
+      <div className="space-y-4">
+        <div className="space-y-4 rounded-xl border border-foreground/10 bg-card/50 p-4">
         <div className="space-y-1.5"><Label>Período de análise</Label>
           <Select value={kind} onValueChange={v => setKind(v as ReportKind)}>
             <SelectTrigger aria-label="Tipo de período"><SelectValue /></SelectTrigger>
@@ -66,7 +70,11 @@ export default function FinancialReportDialog({ open, onOpenChange, data, artist
             </SelectContent>
           </Select>
         </div>
-        {kind === 'month' && <div className="space-y-1.5"><Label htmlFor="report-month">Mês</Label><Input id="report-month" type="month" value={ym} onChange={e => e.target.value && setYm(e.target.value)} /></div>}
+        {kind === 'month' && <div className="space-y-1.5"><Label>Mês</Label>
+          <Select value={ym} onValueChange={setYm}>
+            <SelectTrigger aria-label="Mês" className="h-10 whitespace-nowrap capitalize [&>span]:truncate"><SelectValue /></SelectTrigger>
+            <SelectContent>{monthOptions.map(o => <SelectItem key={o.v} value={o.v} className="capitalize">{o.l}</SelectItem>)}</SelectContent>
+          </Select></div>}
         {(kind === 'quarter' || kind === 'semester' || kind === 'year') && <div className="grid grid-cols-2 gap-3">
           {kind !== 'year' && <div className="space-y-1.5"><Label>{kind === 'quarter' ? 'Trimestre' : 'Semestre'}</Label>
             <Select value={String(kind === 'quarter' ? quarter : semester)} onValueChange={v => kind === 'quarter' ? setQuarter(+v) : setSemester(+v)}>
@@ -84,18 +92,31 @@ export default function FinancialReportDialog({ open, onOpenChange, data, artist
           <div className="space-y-1.5"><Label htmlFor="report-to">Até</Label><Input id="report-to" type="month" value={toYm} onChange={e => e.target.value && setToYm(e.target.value)} /></div>
           <p className="col-span-2 text-xs text-muted-foreground">Até 12 meses por relatório.</p>
         </div>}
+        </div>
 
-        <section aria-label="Prévia do relatório" className="space-y-3 rounded-xl border border-border/70 bg-card/60 p-4">
-          <div><p className="text-xs text-muted-foreground">Prévia</p><p className="font-semibold">{period.label}</p></div>
-          <p className="text-sm text-muted-foreground">{report.insights.summary}</p>
-          <div className="grid grid-cols-2 gap-2">{tiles.map(([l, v]) => <div key={l} className="dashboard-mini-stat"><p className="text-xs text-muted-foreground">{l}</p><p className="mt-1 font-semibold tabular-nums">{v}</p></div>)}</div>
-          {report.distribution.length > 0 && <ul className="space-y-1.5 text-sm">{report.distribution.slice(0, 5).map(c => <li key={c.name} className="flex items-center justify-between gap-2"><span className="flex min-w-0 items-center gap-2"><i className="inline-block h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-foreground/25" style={{ backgroundColor: c.color }} aria-hidden="true" /><span className="truncate">{c.name}</span></span><span className="tabular-nums text-muted-foreground">{pc(c.pct)}</span></li>)}</ul>}
-          {report.insights.attention[0] && <p className="text-xs text-warning">{report.insights.attention[0]}</p>}
+        <section aria-label="Prévia do relatório" className="space-y-3">
+          <div className="rounded-xl border border-foreground/10 bg-card/50 p-4">
+            <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">Prévia</p>
+            <p className="mt-0.5 text-base font-semibold capitalize">{period.label}</p>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{report.insights.summary}</p>
+          </div>
+          <div className="grid grid-cols-2 gap-2">{tiles.map(([l, v]) => <div key={l} className="rounded-xl border border-foreground/10 bg-card/50 px-3 py-2.5"><p className="truncate text-[11px] text-muted-foreground">{l}</p><p className="mt-1 text-sm font-semibold tabular-nums">{v}</p></div>)}</div>
+          <div className="rounded-xl border border-foreground/10 bg-card/50 p-4">
+            <p className="mb-3 text-sm font-semibold">Despesas por categoria</p>
+            {report.distribution.length === 0 ? <p className="text-sm text-muted-foreground">Nenhuma despesa registrada no período.</p> : <div className="flex flex-col items-center gap-4 sm:flex-row">
+              <div className="h-36 w-36 shrink-0" aria-hidden="true"><ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={report.distribution} dataKey="value" nameKey="name" innerRadius={0} outerRadius="100%" stroke="hsl(var(--card))" strokeWidth={1.5} isAnimationActive={false}>{report.distribution.map(c => <Cell key={c.name} fill={c.color} />)}</Pie></PieChart></ResponsiveContainer></div>
+              <ul className="w-full min-w-0 space-y-2 text-sm">{report.distribution.slice(0, 8).map(c => <li key={c.name} className="flex items-center justify-between gap-2"><span className="flex min-w-0 items-center gap-2"><i className="inline-block h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-foreground/25" style={{ backgroundColor: c.color }} aria-hidden="true" /><span className="truncate">{c.name}</span></span><span className="shrink-0 text-right tabular-nums"><span className="text-muted-foreground">{pc(c.pct)}</span> <span className="ml-1 font-medium">{formatCurrency(c.value)}</span></span></li>)}</ul>
+            </div>}
+          </div>
+          {(report.insights.attention.length > 0 || report.insights.habits.length > 0) && <div className="rounded-xl border border-foreground/10 bg-card/50 p-4">
+            <p className="mb-2 text-sm font-semibold">Diagnóstico</p>
+            <ul className="space-y-1.5 text-sm leading-relaxed text-muted-foreground">{[...report.insights.attention.slice(0, 2), ...report.insights.habits.slice(0, 2)].map(t => <li key={t}>• {t}</li>)}</ul>
+          </div>}
         </section>
 
-        <div className="grid grid-cols-2 gap-3">
-          <Button type="button" variant="outline" disabled={!blob} onClick={() => { if (blob) { downloadDocument(blob, filename); toast.success('PDF baixado'); } }}><Download className="h-4 w-4" />Baixar PDF</Button>
-          <Button type="button" disabled={!blob} onClick={async () => { if (!blob) return; try { await shareDocument(blob, filename, `Relatório financeiro ${period.label}`); } catch (e) { if ((e as DOMException)?.name !== 'AbortError') toast.error('Não foi possível compartilhar.'); } }}><Share2 className="h-4 w-4" />Enviar / Compartilhar PDF</Button>
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <Button type="button" variant="outline" className="h-11 rounded-xl border-foreground/15 bg-card/50" disabled={!blob} onClick={() => { if (blob) { downloadDocument(blob, filename); toast.success('PDF baixado'); } }}><Download className="h-4 w-4" />Baixar PDF</Button>
+          <Button type="button" className="h-11 rounded-xl" disabled={!blob} onClick={async () => { if (!blob) return; try { await shareDocument(blob, filename, `Relatório financeiro ${period.label}`); } catch (e) { if ((e as DOMException)?.name !== 'AbortError') toast.error('Não foi possível compartilhar.'); } }}><Share2 className="h-4 w-4" />Enviar / Compartilhar PDF</Button>
         </div>
         {!blob && <p className="text-center text-xs text-muted-foreground">Preparando PDF…</p>}
       </div>
