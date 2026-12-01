@@ -1,5 +1,6 @@
+import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CalendarDays, Clock, PiggyBank, Target, ArrowUpRight, AlertTriangle } from 'lucide-react';
+import { CalendarDays, Clock, PiggyBank, Target, ArrowUpRight, AlertTriangle, Receipt } from 'lucide-react';
 import { useFinancialData } from '@/hooks/useFinancialData';
 import { calculateGoalProgress, calculateMonthlyFinancials, formatCurrency, formatPercentage, generateAlerts } from '@/lib/calculations';
 import { PRIVATE_CURRENCY } from '@/lib/dashboardFinancialCharts';
@@ -13,7 +14,7 @@ import CollapsibleSection from '@/components/CollapsibleSection';
 
 const EXPENSE_LABELS: Record<string, string> = { combustivel: 'Combustível', roupas: 'Visual e cuidados pessoais', equipamentos: 'Equipamentos', alimentacao: 'Alimentação', transporte: 'Transporte', manutencao: 'Manutenção', musicos: 'Músicos', outros: 'Outros' };
 
-export default function DashboardOperations({ hidden = false, goalOnly = false }: { hidden?: boolean; goalOnly?: boolean }) {
+export default function DashboardOperations({ hidden = false, goalOnly = false, afterEvents }: { hidden?: boolean; goalOnly?: boolean; afterEvents?: ReactNode }) {
   const navigate = useNavigate();
   const { shows, expenses, fixedExpenses, incomes, events, goals, generalExpenses, piggyBanks, goalMovements } = useFinancialData();
   const now = new Date();
@@ -43,8 +44,10 @@ export default function DashboardOperations({ hidden = false, goalOnly = false }
       {upcomingEvents.length === 0 && <p className="text-sm text-muted-foreground">Nenhum evento futuro agendado</p>}
       {upcomingEvents.map(event => <Card key={event.id} className="dashboard-block p-0"><CardContent className="p-4"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><h3 className="font-semibold break-words">{event.title}</h3><p className="flex flex-wrap items-center gap-1.5 mt-2 text-xs text-muted-foreground"><Clock className="h-3 w-3" />{formatDateBR(event.date)} às {event.startTime}</p>{event.local && <p className="mt-1 text-xs text-muted-foreground break-words">{event.local}</p>}</div><Badge variant="outline" className="shrink-0">{event.tipo}</Badge></div></CardContent></Card>)}
     </section>
+    {afterEvents}
     <CollapsibleSection
       title="Gastos Recentes"
+      icon={Receipt}
       summary={`${generalExpenses.length} gasto(s) registrado(s)`}
       actions={<Button size="icon" variant="ghost" aria-label="Ver todos os gastos" onClick={() => navigate('/financas')}><ArrowUpRight className="h-5 w-5" /></Button>}
     >

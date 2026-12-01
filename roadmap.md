@@ -19,4 +19,5 @@
 - [x] Gastos Recentes e Finanças do Mês da Dashboard com o mesmo comportamento recolhível; dock e respiro inferior preservados.
 - [x] Mover os sete indicadores de Finanças para o final, em grade suave e centralizada.
 - [x] Colocar Finanças do mês imediatamente abaixo de Próximo Show na Dashboard.
+- [x] Finanças do mês logo abaixo de Próximos Eventos, com ícone dourado igual ao de Cofrinhos e Meta.
 - [x] Recolher por padrão Meta Atual e Seus Cofrinhos, com seta e ações preservadas.

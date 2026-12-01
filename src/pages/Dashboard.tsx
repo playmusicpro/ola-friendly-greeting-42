@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Calendar, CalendarDays, Clock, ArrowUpRight, Plus, ChevronRight, Music, Image, FileText, Eye, EyeOff, Edit, Copy, Share2, MoreHorizontal, ChevronDown, Receipt } from 'lucide-react';
+import { Calendar, CalendarDays, Clock, ArrowUpRight, Plus, ChevronRight, Music, Image, FileText, Eye, EyeOff, Edit, Copy, Share2, MoreHorizontal, ChevronDown, Receipt, Wallet } from 'lucide-react';
 import ProfileAvatar from '@/components/ProfileAvatar';
 import concertImage from '@/assets/dashboard-concert.jpg';
 import { Button } from '@/components/ui/button';
@@ -101,24 +101,6 @@ export default function Dashboard() {
           </div>
         </div>
 
-        <CollapsibleSection
-          title="Finanças do mês"
-          summary={<>Saldo disponível · <span className="font-semibold text-gold tabular-nums">{money(monthly.saldoDisponivel)}</span></>}
-          actions={<Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Abrir Finanças" onClick={() => navigate('/financas')}><ArrowUpRight className="h-4 w-4 text-gold" /></Button>}
-          contentClassName="space-y-3"
-        >
-          <div className="grid grid-cols-2 gap-3">
-            <div className="dashboard-mini-stat"><p className="text-xs text-muted-foreground">Entradas realizadas</p><p className="mt-1 font-semibold tabular-nums text-success">{money(monthly.faturamentoBruto)}</p></div>
-            <div className="dashboard-mini-stat"><p className="text-xs text-muted-foreground">Gastos do mês</p><p className="mt-1 font-semibold tabular-nums text-destructive">{money(monthly.totalGastos)}</p></div>
-          </div>
-          <Collapsible>
-            <CollapsibleTrigger className="group flex w-full items-center justify-between rounded-lg py-2 text-xs font-medium text-muted-foreground hover:text-foreground">Lucro, projeções e reservas<ChevronDown className="h-4 w-4 transition-transform group-data-[state=open]:rotate-180" /></CollapsibleTrigger>
-            <CollapsibleContent><ul className="divide-y divide-border/60 text-sm">
-              {details.map(item => <li key={item.title} className="flex items-start justify-between gap-3 py-2.5"><div className="min-w-0"><p className="font-medium">{item.title}</p><p className="text-xs text-muted-foreground">{item.hint}</p></div><span className="shrink-0 font-semibold tabular-nums text-gold">{money(item.value)}</span></li>)}
-            </ul></CollapsibleContent>
-          </Collapsible>
-        </CollapsibleSection>
-
         <section aria-labelledby="dash-quick-title" className="dashboard-block">
           <h2 id="dash-quick-title" className="dashboard-block-title">Atalhos rápidos</h2>
           <div className="grid grid-cols-4 gap-2">
@@ -131,7 +113,29 @@ export default function Dashboard() {
           </div>
         </section>
 
-        <DashboardOperations hidden={hidden} />
+        <DashboardOperations
+          hidden={hidden}
+          afterEvents={
+            <CollapsibleSection
+              title="Finanças do mês"
+              icon={Wallet}
+              summary={<>Saldo disponível · <span className="font-semibold text-gold tabular-nums">{money(monthly.saldoDisponivel)}</span></>}
+              actions={<Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Abrir Finanças" onClick={() => navigate('/financas')}><ArrowUpRight className="h-4 w-4 text-gold" /></Button>}
+              contentClassName="space-y-3"
+            >
+              <div className="grid grid-cols-2 gap-3">
+                <div className="dashboard-mini-stat"><p className="text-xs text-muted-foreground">Entradas realizadas</p><p className="mt-1 font-semibold tabular-nums text-success">{money(monthly.faturamentoBruto)}</p></div>
+                <div className="dashboard-mini-stat"><p className="text-xs text-muted-foreground">Gastos do mês</p><p className="mt-1 font-semibold tabular-nums text-destructive">{money(monthly.totalGastos)}</p></div>
+              </div>
+              <Collapsible>
+                <CollapsibleTrigger className="group flex w-full items-center justify-between rounded-lg py-2 text-xs font-medium text-muted-foreground hover:text-foreground">Lucro, projeções e reservas<ChevronDown className="h-4 w-4 transition-transform group-data-[state=open]:rotate-180" /></CollapsibleTrigger>
+                <CollapsibleContent><ul className="divide-y divide-border/60 text-sm">
+                  {details.map(item => <li key={item.title} className="flex items-start justify-between gap-3 py-2.5"><div className="min-w-0"><p className="font-medium">{item.title}</p><p className="text-xs text-muted-foreground">{item.hint}</p></div><span className="shrink-0 font-semibold tabular-nums text-gold">{money(item.value)}</span></li>)}
+                </ul></CollapsibleContent>
+              </Collapsible>
+            </CollapsibleSection>
+          }
+        />
         <DashboardOperations hidden={hidden} goalOnly />
         <FounderVipDialog />
     </div>

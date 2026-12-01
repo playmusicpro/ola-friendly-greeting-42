@@ -48,4 +48,19 @@ describe('Sigilo nas operações restauradas', () => {
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByText('Faltam R$ 750,00')).toBeVisible();
   });
+
+  it('coloca o slot de finanças entre Próximos Eventos e Gastos Recentes', () => {
+    render(<MemoryRouter><DashboardOperations afterEvents={<p>Finanças do mês</p>} /></MemoryRouter>);
+    const events = screen.getByRole('heading', { name: 'Próximos Eventos' });
+    const finances = screen.getByText('Finanças do mês');
+    const gastos = screen.getByRole('button', { name: 'Gastos Recentes: abrir ou fechar detalhes' });
+    expect(events.compareDocumentPosition(finances) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(finances.compareDocumentPosition(gastos) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('mostra o ícone dourado no cabeçalho de Gastos Recentes', () => {
+    render(<MemoryRouter><DashboardOperations /></MemoryRouter>);
+    const trigger = screen.getByRole('button', { name: 'Gastos Recentes: abrir ou fechar detalhes' });
+    expect(trigger.querySelector('.collapsible-block-icon')).not.toBeNull();
+  });
 });
