@@ -77,6 +77,7 @@ export function ShowForm({ open, onOpenChange, onSubmit, initialData, prefill, o
           </DialogTitle>
         </DialogHeader>
 
+        {initialData && <ShowDocumentAction show={{ ...initialData, ...showFormDefaults(watchedValues) }} />}
         <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-6">
           {/* Informações Básicas */}
           <div className="space-y-4">
@@ -385,7 +386,6 @@ export function ShowForm({ open, onOpenChange, onSubmit, initialData, prefill, o
             </Button>
           )}
         </form>
-        {initialData && <ShowDocumentAction show={{ ...initialData, ...showFormDefaults(watchedValues) }} />}
         <ConfirmDeleteDialog open={confirmDelete} itemName={initialData?.title || initialData?.local} onCancel={() => setConfirmDelete(false)} onConfirm={async () => { setConfirmDelete(false); if (await onDelete?.() !== false) onOpenChange(false); }} />
       </DialogContent>
     </Dialog>

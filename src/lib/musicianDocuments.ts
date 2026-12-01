@@ -73,15 +73,25 @@ function qualification(profile: LegalProfile) {
 }
 export interface DocumentSection { heading: string; text: string }
 export function buildDocumentSections(d: DocumentDraft): DocumentSection[] {
+  if (d.model === 'receipt') {
+    const received = d.settled ? d.fee : d.depositReceived ? d.deposit : 0;
+    return [
+      { heading: 'CONTRATADO', text: qualification(d.contractor) },
+      { heading: 'CONTRATANTE', text: qualification(d.client) + (d.establishment ? `\nEstabelecimento / organização: ${d.establishment}` : '') },
+      { heading: '1. Serviço realizado', text: `A prestação de serviço musical para ${d.event || 'evento musical'} foi realizada em ${dateLabel(d.date)}, no local ${d.venue}${d.address ? `, ${d.address}` : ''}. O contratado esteve presente e executou a apresentação musical. Início registrado: ${d.start}. Término registrado: ${d.end || 'não informado'}. Duração registrada: ${d.end ? showDuration({ time: d.start, endTime: d.end }) : 'não informada'}.` },
+      { heading: '2. Registro de pagamentos', text: `O cachê acordado foi de ${formatCurrency(d.fee)}. Sinal registrado: ${formatCurrency(d.deposit)} (${d.depositReceived ? 'foi recebido' : 'não foi recebido'}). Valor recebido registrado: ${formatCurrency(received)}. ${d.settled ? 'O cachê foi quitado integralmente.' : 'Não foi registrada quitação integral do cachê.'} Saldo pendente registrado: ${formatCurrency(documentBalance(d))}. Data de quitação registrada: ${d.paymentDeadline ? dateLabel(d.paymentDeadline) : 'não informada'}. Este comprovante não atestou recebimento de valores pendentes nem substituiu a comprovação bancária dos pagamentos.` },
+      { heading: '3. Registro da execução', text: `O serviço musical foi executado de forma autônoma. Som / equipamentos registrados: ${d.sound || 'não informados'}. Este registro não afastou direitos decorrentes das condições reais da prestação.` },
+      ...(d.notes ? [{ heading: 'Observações registradas', text: d.notes }] : []),
+      { heading: 'Emissão pelo contratado', text: `Contratado: ${d.contractor.full_name}\n\n________________________________________\nAssinatura do contratado` },
+    ];
+  }
   const result: DocumentSection[] = [
     { heading: 'CONTRATADO', text: qualification(d.contractor) },
     { heading: 'CONTRATANTE', text: qualification(d.client) + (d.establishment ? `\nEstabelecimento / organização: ${d.establishment}` : '') },
     { heading: '1. Objeto e evento', text: `Prestação de serviço musical para ${d.event || 'evento musical'}, em ${dateLabel(d.date)}, no local ${d.venue}${d.address ? `, ${d.address}` : ''}. Início: ${d.start}. Término: ${d.end || 'a combinar'}. Duração: ${showDuration({ time: d.start, endTime: d.end })}.` },
     { heading: '2. Cachê e pagamentos', text: `Cachê total: ${formatCurrency(d.fee)}. Sinal: ${formatCurrency(d.deposit)} (${d.depositReceived ? 'recebido' : 'não recebido'}). Situação: ${d.settled ? 'cachê quitado' : 'pagamento pendente / parcial'}. Saldo a pagar: ${formatCurrency(documentBalance(d))}. Prazo de quitação: ${d.paymentDeadline ? dateLabel(d.paymentDeadline) : 'a combinar por escrito'}. Pix do contratado: ${d.contractor.pix_key || 'não informado'}. Dados bancários: ${d.contractor.bank_details || 'não informados'}. Este documento não declara recebimento de valores ainda pendentes.` },
   ];
-  if (d.model === 'receipt') {
-    result.push({ heading: '3. Condições básicas', text: `O serviço será executado conforme os horários e condições acordados. Equipamento / som: ${d.sound || 'a combinar por escrito'}. Alterações de horário, escopo ou local dependem de concordância das partes. Os valores pagos devem ser conferidos com os comprovantes bancários. O serviço é autônomo, sem que esta declaração afaste direitos que decorram da realidade da prestação.` });
-  } else {
+  {
     result.push(
       { heading: '3. Escopo, som e horários', text: `Repertório e formato serão alinhados previamente entre as partes. Som / equipamentos: ${d.sound || 'a definir por escrito'}. O contratante garante acesso ao local em tempo hábil. Serviços adicionais e prorrogação dependem de concordância expressa. Hora extra: ${formatCurrency(d.extraHour)} por hora, calculada proporcionalmente aos minutos autorizados.` },
       { heading: '4. Reserva da data e quitação', text: 'A reserva e o bloqueio da data dependem da confirmação escrita das partes e do sinal acordado. O sinal compõe o cachê total e não é cobrança adicional. O saldo será quitado no prazo indicado, mediante recibo e comprovação bancária.' },

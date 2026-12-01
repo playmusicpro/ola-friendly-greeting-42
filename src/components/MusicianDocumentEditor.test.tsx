@@ -18,7 +18,7 @@ beforeEach(() => { vi.clearAllMocks(); mocks.generate.mockResolvedValue(new Blob
 describe('Comprovantes integrados ao show', () => {
   it('abre a ação do show e salva PDF com dados reais do show e do contratado', async () => {
     render(<MemoryRouter><ShowDocumentAction show={show} /></MemoryRouter>);
-    fireEvent.click(screen.getByRole('button', { name: 'Enviar Comprovante (PDF / WhatsApp)' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Gerar Comprovante' }));
     await waitFor(() => expect(screen.getByLabelText('Nome do responsável')).toHaveValue('Bar Central'));
     fireEvent.change(screen.getByLabelText('Nome do responsável'), { target: { value: 'José da Produção' } });
     fireEvent.click(screen.getByRole('button', { name: 'Salvar no Histórico' }));
@@ -29,6 +29,16 @@ describe('Comprovantes integrados ao show', () => {
     mocks.save.mockRejectedValue(new Error('Permissão recusada')); render(<MemoryRouter><MusicianDocumentEditor initialShow={show} receiptOnly /></MemoryRouter>);
     fireEvent.click(screen.getByRole('button', { name: 'Salvar no Histórico' }));
     await waitFor(() => expect(mocks.error).toHaveBeenCalledWith('Permissão recusada')); expect(mocks.success).not.toHaveBeenCalled();
+  });
+  it('cria contrato com dados preenchidos do show e perfil, preservando o caixa original', async () => {
+    render(<MemoryRouter><ShowDocumentAction show={show} /></MemoryRouter>);
+    fireEvent.click(screen.getByRole('button', { name: 'Gerar / Criar Contrato' }));
+    await waitFor(() => expect(screen.getByLabelText('CPF / CNPJ')).toHaveValue(''));
+    fireEvent.change(screen.getByLabelText('CPF / CNPJ'), { target: { value: '987.654.321-00' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar no Histórico' }));
+    await waitFor(() => expect(mocks.save).toHaveBeenCalledWith({ draft: expect.objectContaining({ model: 'social', showId: 'show-1', event: 'Noite de MPB', date: '2026-12-10', start: '20:00', end: '23:00', fee: 2000, deposit: 500, depositReceived: true, contractor: expect.objectContaining({ full_name: 'Ana Silva', pix_key: 'ana@example.test' }), client: expect.objectContaining({ full_name: 'Bar Central', tax_id: '987.654.321-00' }) }), pdf: expect.any(Blob), attachment: null }));
+    expect(show.cache).toBe(2000);
+    expect(show.depositReceived).toBe(true);
   });
   it('dados colados são editáveis e aparecem no PDF gerado', async () => {
     render(<MemoryRouter><MusicianDocumentEditor initialShow={show} /></MemoryRouter>);

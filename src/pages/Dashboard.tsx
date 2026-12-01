@@ -58,7 +58,6 @@ export default function Dashboard() {
     <ShowForm open={editingNextShow && !!nextShowRecord} onOpenChange={setEditingNextShow} initialData={nextShowRecord} onSubmit={data => nextShowRecord ? updateShow(nextShowRecord.id, data) : false} />
     <div className="dashboard-content space-y-5">
       <header className="flex items-center gap-3 pb-1"><ProfileAvatar name={displayName} /><h1 className="text-base font-bold min-w-0 truncate">Olá, {displayName.split(' ')[0].toUpperCase()}</h1><Button className="ml-auto shrink-0 text-gold" variant="ghost" size="icon" aria-label={hidden ? 'Mostrar valores' : 'Ocultar valores'} title={hidden ? 'Mostrar valores' : 'Ocultar valores'} aria-pressed={hidden} onClick={() => setHidden(value => !value)}>{hidden ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}</Button></header>
-        <DashboardOperations hidden={hidden} goalOnly />
         <div
           className="next-show-vip"
           data-status={nextShow?.realizado ? 'realizado' : 'agendado'}
@@ -130,6 +129,7 @@ export default function Dashboard() {
         </section>
 
         <DashboardOperations hidden={hidden} />
+        <DashboardOperations hidden={hidden} goalOnly />
         <FounderVipDialog />
     </div>
   </>;
