@@ -65,7 +65,7 @@ export default function Planos() {
   const loadOffers = useCallback(async () => {
     setLoading(true);
     setLoadError(null);
-    const { data, error } = await supabase.functions.invoke("stripe-checkout", {
+    const { data, error } = await supabase.functions.invoke("mp-checkout", {
       body: { action: "list_offers" },
     });
     if (error) {
@@ -108,7 +108,7 @@ export default function Planos() {
       return;
     }
     setCouponChecking(true);
-    const { data, error } = await supabase.functions.invoke("stripe-checkout", {
+    const { data, error } = await supabase.functions.invoke("mp-checkout", {
       body: { action: "validate_coupon", offer: hero.key, couponCode: code },
     });
     setCouponChecking(false);
@@ -138,20 +138,18 @@ export default function Planos() {
 
   const startCheckout = async (offer: BillingOffer) => {
     setBusyOffer(offer.key);
-    const body: Record<string, string> = { action: "create_session", offer: offer.key };
+    const body: Record<string, string> = { action: "create_preference", offer: offer.key, origin: window.location.origin };
     if (offer.key === HERO_KEY && coupon?.valid && coupon.couponCode) {
       body.couponCode = coupon.couponCode;
     }
-    const { data, error } = await supabase.functions.invoke("stripe-checkout", { body });
+    const { data, error } = await supabase.functions.invoke("mp-checkout", { body });
     if (error || !(data as SessionResponse)?.url) {
       setBusyOffer(null);
       toast.error(await readErrorMessage(error, (data as SessionResponse)?.error || "Não foi possível iniciar o pagamento."));
       return;
     }
     const url = (data as SessionResponse).url as string;
-    const opened = window.open(url, "_blank", "noopener");
-    if (!opened) window.location.href = url;
-    setBusyOffer(null);
+    window.location.href = url;
   };
 
   return (
@@ -348,7 +346,7 @@ export default function Planos() {
 
       <Card className="p-5 border-gold/10 bg-card/40 backdrop-blur-xl">
         <p className="text-xs text-muted-foreground leading-relaxed">
-          O pagamento é processado pelo Stripe em ambiente seguro. Depois de confirmar, você volta automaticamente
+          O pagamento é processado pelo Mercado Pago em ambiente seguro. Depois de confirmar, você volta automaticamente
           para o Painel com a sua condição de membro ativada.
         </p>
       </Card>

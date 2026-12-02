@@ -1,1 +1,6 @@
 project_id = "syvlyrsrcxubkacmsgsk"
+[functions.mp-webhook]
+verify_jwt = false
+
+[functions.mp-checkout]
+verify_jwt = false

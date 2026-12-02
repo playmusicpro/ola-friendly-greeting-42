@@ -19,6 +19,8 @@ import ModoShow from "./pages/ModoShow";
 import Desafios from "./pages/Desafios";
 import Comunidades from "./pages/Comunidades";
 import Planos from "./pages/Planos";
+import Assinar from "./pages/Assinar";
+import PagamentoRetorno from "./pages/PagamentoRetorno";
 import Configuracoes from "./pages/Configuracoes";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import AdminUsers from "./pages/admin/AdminUsers";
@@ -119,6 +121,8 @@ const App = () => (
             {/* Public Route - Login */}
             <Route path="/login" element={<LoginRoute />} />
             <Route path="/reset-password" element={<ResetPassword />} />
+            <Route path="/assinar" element={<Assinar />} />
+            <Route path="/pagamento/:etapa" element={<PagamentoRetorno />} />
             
             {/* Admin Routes - Protected */}
             <Route path="/admin" element={

@@ -26,3 +26,14 @@ describe('acesso VIP', () => {
   it('VIP expirado bloqueia', () => expect(hasAppAccess({ is_vip: true, vip_expires_at: '2026-11-01T00:00:00Z' }, now)).toBe(false));
   it('sem VIP e sem assinatura bloqueia', () => expect(hasAppAccess({ status: 'inactive', is_vip: false }, now)).toBe(false));
 });
+
+describe('validade do plano pago (Mercado Pago)', () => {
+  const now = new Date('2026-12-02T12:00:00Z');
+  it('plano mensal vale até plan_expires_at', () => {
+    expect(isSubscriptionActive({ status: 'active', plan_expires_at: '2027-01-02T12:00:00Z' }, now)).toBe(true);
+    expect(isSubscriptionActive({ status: 'active', plan_expires_at: '2026-12-01T12:00:00Z' }, now)).toBe(false);
+  });
+  it('sem validade = vitalício', () => {
+    expect(isSubscriptionActive({ status: 'active', plan_expires_at: null }, now)).toBe(true);
+  });
+});

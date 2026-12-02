@@ -81,7 +81,7 @@ describe('Tela de Planos', () => {
     expect(screen.getByRole('img', { name: 'Play Pro' })).toHaveAttribute('src', '/logo.jpg');
   });
 
-  it('exibe o erro retornado pelo Stripe em vez da mensagem genérica', async () => {
+  it('exibe o erro retornado pelo servidor de pagamento em vez da mensagem genérica', async () => {
     invoke.mockImplementation(async (_name: string, { body }: { body: { action: string } }) => {
       if (body.action === 'list_offers') return { data: { offers } };
       return { error: Object.assign(new Error('Edge Function returned a non-2xx status code'), {
@@ -117,7 +117,7 @@ describe('Tela de Planos', () => {
     expect(screen.getByText(/Cupom BLACKFRIDAY120 aplicado/)).toBeInTheDocument();
     expect(screen.getByText(/12x de R\$ 31,66/)).toBeInTheDocument();
     expect(invoke).toHaveBeenCalledWith(
-      'stripe-checkout',
+      'mp-checkout',
       expect.objectContaining({ body: expect.objectContaining({ action: 'validate_coupon', offer: 'lifetime_founder', couponCode: 'BLACKFRIDAY120' }) }),
     );
   });

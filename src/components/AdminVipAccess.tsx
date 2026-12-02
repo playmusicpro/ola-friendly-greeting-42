@@ -41,7 +41,7 @@ function Row({ profile, onSaved }: { profile: VipProfile; onSaved: () => void })
         <p className="truncate font-medium">{profile.name}</p>
         <p className="truncate text-xs text-muted-foreground">{profile.email}</p>
         <div className="mt-1">
-          {stripe ? <Badge>Ativo (Stripe)</Badge> : vip ? <Badge className="bg-gold text-background">VIP</Badge> : <Badge variant="outline">Sem Plano</Badge>}
+          {stripe ? <Badge>Ativo (pago)</Badge> : vip ? <Badge className="bg-gold text-background">VIP</Badge> : <Badge variant="outline">Sem Plano</Badge>}
         </div>
       </div>
       <label className="flex items-center gap-2 text-sm">
