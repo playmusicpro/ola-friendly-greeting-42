@@ -439,6 +439,70 @@ export type Database = {
         }
         Relationships: []
       }
+      mp_payments: {
+        Row: {
+          amount_cents: number
+          claimed_at: string | null
+          coupon_code: string | null
+          created_at: string
+          currency: string
+          email: string
+          id: string
+          mp_payment_id: string | null
+          mp_preference_id: string | null
+          offer_key: string
+          paid_at: string | null
+          period: string | null
+          plan_label: string
+          plan_type: string
+          status: string
+          status_detail: string | null
+          updated_at: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount_cents: number
+          claimed_at?: string | null
+          coupon_code?: string | null
+          created_at?: string
+          currency?: string
+          email: string
+          id?: string
+          mp_payment_id?: string | null
+          mp_preference_id?: string | null
+          offer_key: string
+          paid_at?: string | null
+          period?: string | null
+          plan_label?: string
+          plan_type: string
+          status?: string
+          status_detail?: string | null
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          amount_cents?: number
+          claimed_at?: string | null
+          coupon_code?: string | null
+          created_at?: string
+          currency?: string
+          email?: string
+          id?: string
+          mp_payment_id?: string | null
+          mp_preference_id?: string | null
+          offer_key?: string
+          paid_at?: string | null
+          period?: string | null
+          plan_label?: string
+          plan_type?: string
+          status?: string
+          status_detail?: string | null
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       musician_documents: {
         Row: {
           attachment_path: string | null
@@ -758,6 +822,7 @@ export type Database = {
           name: string
           onboarding_completed: boolean
           plan: string | null
+          plan_expires_at: string | null
           plan_type: string | null
           status: string
           tipo_musico: string | null
@@ -781,6 +846,7 @@ export type Database = {
           name?: string
           onboarding_completed?: boolean
           plan?: string | null
+          plan_expires_at?: string | null
           plan_type?: string | null
           status?: string
           tipo_musico?: string | null
@@ -803,6 +869,7 @@ export type Database = {
           name?: string
           onboarding_completed?: boolean
           plan?: string | null
+          plan_expires_at?: string | null
           plan_type?: string | null
           status?: string
           tipo_musico?: string | null
