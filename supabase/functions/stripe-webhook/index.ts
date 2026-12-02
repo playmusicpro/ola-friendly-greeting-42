@@ -72,10 +72,6 @@ async function markPaid(session: Stripe.Checkout.Session) {
     return;
   }
 
-  const couponId = typeof session.discounts?.[0]?.coupon === "string"
-    ? (session.discounts[0].coupon as string)
-    : null;
-
   await admin.from("stripe_purchases").upsert(
     {
       user_id: userId,
@@ -85,7 +81,6 @@ async function markPaid(session: Stripe.Checkout.Session) {
       offer_key: offer?.key ?? null,
       amount_cents: session.amount_total ?? 0,
       currency: session.currency ?? "brl",
-      coupon_code: couponId,
       affiliate: meta.affiliate || null,
       status: "paid",
       paid_at: new Date().toISOString(),
@@ -108,10 +103,6 @@ async function markPaid(session: Stripe.Checkout.Session) {
     log("oferta não reconhecida, perfil não alterado", { session: session.id, offerKey: meta.offer_key, priceId });
   }
 
-  if (couponId) {
-    const { error } = await admin.rpc("record_coupon_use", { p_code: couponId });
-    if (error) log("não foi possível contabilizar o cupom", error.message);
-  }
 
   log("pagamento confirmado", { session: session.id, user: userId, plan: offer?.planType ?? null });
 }

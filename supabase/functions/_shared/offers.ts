@@ -1,4 +1,4 @@
-// Ofertas e cupons lidos do banco (sem SDK de pagamento): o navegador nunca define o preço.
+// Ofertas lidos do banco (sem SDK de pagamento): o navegador nunca define o preço.
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.57.2";
 export const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -49,24 +49,4 @@ export async function loadOffer(admin: SupabaseClient, key: string): Promise<Off
   const { data, error } = await admin.from("stripe_offers").select("*").eq("key", key).eq("active", true).maybeSingle();
   if (error) throw new Error(error.message);
   return data ? mapOffer(data as Record<string, unknown>) : null;
-}
-
-export function normalizeCouponCode(code: string): string {
-  return code.trim().toUpperCase().replace(/\s+/g, "");
-}
-
-export type CouponCheck = { ok: boolean; reason: string; code: string | null; affiliate: string | null; discountCents: number; totalCents: number };
-
-export async function checkCoupon(admin: SupabaseClient, offer: Offer, raw: string): Promise<CouponCheck> {
-  const code = normalizeCouponCode(raw);
-  const base: CouponCheck = { ok: false, reason: "", code: null, affiliate: null, discountCents: 0, totalCents: offer.priceCents };
-  if (!code) return { ...base, reason: "Informe um cupom." };
-  const { data } = await admin.from("stripe_coupons").select("*").eq("code", code).maybeSingle();
-  const c = data as Record<string, unknown> | null;
-  if (!c) return { ...base, reason: "Cupom inválido ou não cadastrado." };
-  if (c.active !== true) return { ...base, reason: "Este cupom está desativado." };
-  if (c.max_uses != null && Number(c.used_count ?? 0) >= Number(c.max_uses)) return { ...base, reason: "Este cupom atingiu o limite de usos." };
-  if (c.offer_key && c.offer_key !== offer.key) return { ...base, reason: "Este cupom não vale para a oferta escolhida." };
-  const discountCents = Math.min(Number(c.discount_cents), offer.priceCents);
-  return { ok: true, reason: "", code, affiliate: c.affiliate ? String(c.affiliate) : null, discountCents, totalCents: offer.priceCents - discountCents };
 }

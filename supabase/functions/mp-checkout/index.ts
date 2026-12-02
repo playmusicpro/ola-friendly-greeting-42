@@ -1,13 +1,12 @@
 import { z } from "npm:zod@3.25.76";
-import { checkCoupon, corsHeaders, getAdminClient, getPublicClient, json, listOffers, loadOffer } from "../_shared/offers.ts";
+import { corsHeaders, getAdminClient, getPublicClient, json, listOffers, loadOffer } from "../_shared/offers.ts";
 import { confirmPayment, mercadopago, safeOrigin } from "../_shared/mercadopago.ts";
 
 const Body = z.discriminatedUnion("action", [
   z.object({ action: z.literal("list_offers") }),
-  z.object({ action: z.literal("validate_coupon"), offer: z.string().min(1).max(64), couponCode: z.string().min(1).max(64) }),
   z.object({
     action: z.literal("create_preference"), offer: z.string().min(1).max(64),
-    couponCode: z.string().min(1).max(64).optional(), email: z.string().trim().email().max(255).optional(),
+    email: z.string().trim().email().max(255).optional(),
     origin: z.string().max(255).optional(),
   }),
   z.object({ action: z.literal("check_order"), orderId: z.string().uuid() }),
@@ -47,11 +46,6 @@ Deno.serve(async (req) => {
     const offer = await loadOffer(admin, body.offer);
     if (!offer) return json({ error: "Oferta indisponível." }, 404);
 
-    if (body.action === "validate_coupon") {
-      const c = await checkCoupon(admin, offer, body.couponCode);
-      return json({ valid: c.ok, reason: c.reason, couponCode: c.code, affiliate: c.affiliate, discountCents: c.discountCents, priceCents: offer.priceCents, totalCents: c.totalCents });
-    }
-
     // create_preference: logado (token) ou visitante da LP (e-mail obrigatório)
     let userId: string | null = null;
     let email = body.email?.toLowerCase() ?? null;
@@ -62,18 +56,13 @@ Deno.serve(async (req) => {
     }
     if (!email) return json({ error: "Informe seu e-mail para continuar." }, 400);
 
-    let total = offer.priceCents;
-    let couponCode: string | null = null;
-    if (body.couponCode) {
-      const c = await checkCoupon(admin, offer, body.couponCode);
-      if (!c.ok) return json({ error: c.reason || "Cupom inválido." }, 400);
-      total = c.totalCents; couponCode = c.code;
-    }
-    const period = offer.mode === "subscription" ? (offer.interval === "year" ? "year" : "month") : null;
+    // Preço fixo do plano, definido apenas no servidor; Mensal/Anual são avulsos (sem recorrência).
+    const total = offer.priceCents;
+    const period = offer.interval === "year" ? "year" : offer.interval === "month" ? "month" : null;
 
     const { data: order, error } = await admin.from("mp_payments").insert({
       user_id: userId, email, offer_key: offer.key, plan_type: offer.planType, plan_label: offer.planLabel,
-      period, amount_cents: total, currency: "BRL", coupon_code: couponCode,
+      period, amount_cents: total, currency: "BRL",
     }).select("id").single();
     if (error || !order) throw new Error(error?.message ?? "Falha ao criar pedido");
 

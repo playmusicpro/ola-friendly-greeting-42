@@ -24,4 +24,4 @@
 - Paywall: SubscriptionGate shows only menu-less /planos unless profiles.status='active' or admin; ?concluido=1 polls for webhook confirmation.
 - Legal profiles and document PDFs are owner-only and separate from analytics; one editor snapshots show data without cash mutations, with manual Gov.br signing and file-share/download fallback.
 - Custom expense categories (expense_categories, owner RLS) get own slice/color; Relatório is a memoized 2-page jsPDF.
-- Payments: Mercado Pago Checkout Pro (gateway); mp-checkout prices server-side; webhook + return page share idempotent confirmPayment; periods via profiles.plan_expires_at; handle_new_user claims guest emails. Why: browser never prices or confirms.
+- Payments: Mercado Pago Checkout Pro (gateway); no coupons; fixed server-side prices; monthly/yearly one-off; webhook + return page share idempotent confirmPayment; periods via profiles.plan_expires_at; handle_new_user claims guest emails. Why: browser never prices or confirms.

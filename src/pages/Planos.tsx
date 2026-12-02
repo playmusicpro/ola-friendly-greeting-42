@@ -12,28 +12,22 @@ import {
   QrCode,
   ShieldCheck,
   Sparkles,
-  Tag,
   Ticket,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import {
-  applyDiscount,
   formatBRL,
   installmentLabel,
   intervalLabel,
-  normalizeCouponCode,
   type BillingOffer,
-  type CouponPreview,
 } from "@/lib/billing";
 
 const HERO_KEY = "lifetime_founder";
 
 type OfferResponse = { offers?: BillingOffer[] };
-type CouponResponse = Partial<CouponPreview> & { error?: string };
 type SessionResponse = { url?: string; error?: string };
 
 async function readErrorMessage(error: unknown, fallback: string): Promise<string> {
@@ -57,9 +51,6 @@ export default function Planos() {
   const [offers, setOffers] = useState<BillingOffer[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [couponCode, setCouponCode] = useState("");
-  const [couponChecking, setCouponChecking] = useState(false);
-  const [coupon, setCoupon] = useState<CouponPreview | null>(null);
   const [busyOffer, setBusyOffer] = useState<string | null>(null);
 
   const loadOffers = useCallback(async () => {
@@ -94,54 +85,11 @@ export default function Planos() {
   const hero = useMemo(() => offers.find((offer) => offer.key === HERO_KEY) ?? null, [offers]);
   const secondary = useMemo(() => offers.filter((offer) => offer.key !== HERO_KEY), [offers]);
 
-  const heroTotal = hero
-    ? coupon?.valid
-      ? applyDiscount(hero.priceCents, coupon.discountCents)
-      : hero.priceCents
-    : 0;
-
-  const checkCoupon = async () => {
-    const code = normalizeCouponCode(couponCode);
-    if (!hero) return;
-    if (!code) {
-      toast.error("Digite o código do cupom.");
-      return;
-    }
-    setCouponChecking(true);
-    const { data, error } = await supabase.functions.invoke("mp-checkout", {
-      body: { action: "validate_coupon", offer: hero.key, couponCode: code },
-    });
-    setCouponChecking(false);
-    if (error) {
-      setCoupon(null);
-      toast.error(await readErrorMessage(error, "Cupom inválido."));
-      return;
-    }
-    const result = data as CouponResponse;
-    if (!result?.valid) {
-      setCoupon(null);
-      toast.error(result?.reason || "Cupom inválido para esta oferta.");
-      return;
-    }
-    setCoupon({
-      valid: true,
-      couponCode: result.couponCode ?? code,
-      affiliate: result.affiliate ?? null,
-      discountCents: result.discountCents ?? 0,
-      priceCents: result.priceCents ?? hero.priceCents,
-      totalCents: result.totalCents ?? applyDiscount(hero.priceCents, result.discountCents ?? 0),
-    });
-    toast.success("Cupom aplicado", {
-      description: `Desconto de ${formatBRL(result.discountCents ?? 0)} — você paga ${formatBRL(result.totalCents ?? 0)}.`,
-    });
-  };
+  const heroTotal = hero?.priceCents ?? 0;
 
   const startCheckout = async (offer: BillingOffer) => {
     setBusyOffer(offer.key);
     const body: Record<string, string> = { action: "create_preference", offer: offer.key, origin: window.location.origin };
-    if (offer.key === HERO_KEY && coupon?.valid && coupon.couponCode) {
-      body.couponCode = coupon.couponCode;
-    }
     const { data, error } = await supabase.functions.invoke("mp-checkout", { body });
     if (error || !(data as SessionResponse)?.url) {
       setBusyOffer(null);
@@ -230,9 +178,6 @@ export default function Planos() {
                 <p className="text-muted-foreground text-sm mt-2 max-w-xl">{hero.description}</p>
               </div>
               <div className="text-left md:text-right">
-                {coupon?.valid && coupon.discountCents > 0 && (
-                  <p className="text-sm text-muted-foreground line-through">{formatBRL(hero.priceCents)}</p>
-                )}
                 <p className="text-4xl md:text-5xl font-bold text-gold tabular-nums">{formatBRL(heroTotal)}</p>
                 <p className="text-xs text-muted-foreground mt-1">
                   à vista no PIX ou {installmentLabel(heroTotal)} no cartão
@@ -240,40 +185,9 @@ export default function Planos() {
               </div>
             </div>
 
-            <div className="rounded-2xl border border-gold/20 bg-card/60 backdrop-blur-xl p-4 space-y-3">
-              <label htmlFor="cupom" className="flex items-center gap-2 text-sm font-medium text-foreground">
-                <Tag className="h-4 w-4 text-gold" /> Cupom de desconto
-              </label>
-              <div className="flex flex-col sm:flex-row gap-3">
-                <Input
-                  id="cupom"
-                  value={couponCode}
-                  onChange={(event) => setCouponCode(event.target.value)}
-                  placeholder="Ex.: BLACKFRIDAY120"
-                  className="uppercase"
-                  autoComplete="off"
-                />
-                <Button
-                  variant="outline"
-                  onClick={() => void checkCoupon()}
-                  disabled={couponChecking || !couponCode.trim()}
-                  className="shrink-0"
-                >
-                  {couponChecking ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
-                  Aplicar cupom
-                </Button>
-              </div>
-              {coupon?.valid ? (
-                <p className="text-xs text-success flex items-center gap-2">
-                  <BadgeCheck className="h-4 w-4" />
-                  Cupom {coupon.couponCode} aplicado: {formatBRL(coupon.discountCents)} de desconto — total {formatBRL(coupon.totalCents)}.
-                </p>
-              ) : (
-                <p className="text-xs text-muted-foreground">
-                  Tem cupom de influenciador ou afiliado? Aplique aqui para ver o valor final antes de pagar.
-                </p>
-              )}
-            </div>
+            <p className="flex items-center gap-2 text-xs text-muted-foreground">
+              <BadgeCheck className="h-4 w-4 text-gold" /> Pagamento único com acesso vitalício, sem mensalidade.
+            </p>
 
             <div className="flex flex-col sm:flex-row gap-3">
               <Button
@@ -314,7 +228,7 @@ export default function Planos() {
                   </div>
                   <div className="flex flex-col items-end gap-1 shrink-0">
                     <Badge variant="outline" className="border-gold/20 text-gold">
-                      {offer.mode === "subscription" ? "Recorrente" : "Avulso"}
+                      Pagamento avulso
                     </Badge>
                     {offer.interval === "year" && (
                       <Badge className="bg-success/20 text-success border border-success/40">17% OFF · Economize R$ 60,90</Badge>
@@ -324,6 +238,9 @@ export default function Planos() {
                 <p className="text-3xl font-bold text-gold tabular-nums">
                   {formatBRL(offer.priceCents)}
                   <span className="text-base font-medium text-muted-foreground">{intervalLabel(offer.interval)}</span>
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {offer.interval === "year" ? "Válido por 1 ano" : "Válido por 1 mês"}. Sem renovação nem cobrança automática.
                 </p>
                 <Button
                   variant="outline"
@@ -336,7 +253,7 @@ export default function Planos() {
                   ) : (
                     <CreditCard className="h-4 w-4 mr-2" />
                   )}
-                  Assinar {offer.label}
+                  Comprar {offer.label}
                 </Button>
               </CardContent>
             </Card>

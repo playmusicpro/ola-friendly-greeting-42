@@ -53,14 +53,6 @@ export type Offer = {
   highlight: boolean;
 };
 
-export type Coupon = {
-  code: string;
-  stripeCouponId: string;
-  offerKey: string | null;
-  affiliate: string | null;
-  discountCents: number;
-};
-
 export function mapOffer(row: Record<string, unknown>): Offer {
   return {
     key: String(row.key),
@@ -77,20 +69,6 @@ export function mapOffer(row: Record<string, unknown>): Offer {
   };
 }
 
-export function mapCoupon(row: Record<string, unknown>): Coupon {
-  return {
-    code: String(row.code),
-    stripeCouponId: String(row.stripe_coupon_id),
-    offerKey: row.offer_key == null ? null : String(row.offer_key),
-    affiliate: row.affiliate == null ? null : String(row.affiliate),
-    discountCents: Number(row.discount_cents),
-  };
-}
-
-export function normalizeCouponCode(code: string): string {
-  return code.trim().toUpperCase().replace(/\s+/g, "");
-}
-
 export function loadOffer(admin: SupabaseClient, key: string): Promise<Offer | null> {
   return admin
     .from("stripe_offers")
@@ -102,72 +80,4 @@ export function loadOffer(admin: SupabaseClient, key: string): Promise<Offer | n
       if (error) throw new Error(`Falha ao ler a oferta: ${error.message}`);
       return data ? mapOffer(data as Record<string, unknown>) : null;
     });
-}
-
-export function loadCoupon(admin: SupabaseClient, code: string): Promise<Coupon | null> {
-  return admin
-    .from("stripe_coupons")
-    .select("*")
-    .eq("code", normalizeCouponCode(code))
-    .maybeSingle()
-    .then(({ data, error }) => {
-      if (error) throw new Error(`Falha ao ler o cupom: ${error.message}`);
-      return data ? mapCoupon(data as Record<string, unknown>) : null;
-    });
-}
-
-export type CouponCheck = {
-  ok: boolean;
-  reason: string;
-  coupon: Coupon | null;
-  discountCents: number;
-  totalCents: number;
-};
-
-/** Server-side coupon check: the browser never decides the final price. */
-export async function checkCoupon(
-  admin: SupabaseClient,
-  offer: Offer,
-  rawCode: string,
-): Promise<CouponCheck> {
-  const code = normalizeCouponCode(rawCode);
-  const base: CouponCheck = {
-    ok: false,
-    reason: "",
-    coupon: null,
-    discountCents: 0,
-    totalCents: offer.priceCents,
-  };
-  if (!code) return { ...base, reason: "Informe um cupom." };
-
-  const coupon = await loadCoupon(admin, code);
-  if (!coupon) return { ...base, reason: "Cupom inválido ou não cadastrado." };
-
-  const rows = await admin
-    .from("stripe_coupons")
-    .select("active, max_uses, used_count")
-    .eq("code", coupon.code)
-    .maybeSingle();
-  const state = rows.data as Record<string, unknown> | null;
-  if (!state) return { ...base, reason: "Cupom inválido ou não cadastrado." };
-  if (state.active !== true) return { ...base, reason: "Este cupom está desativado." };
-
-  const maxUses = state.max_uses == null ? null : Number(state.max_uses);
-  const usedCount = Number(state.used_count ?? 0);
-  if (maxUses !== null && usedCount >= maxUses) {
-    return { ...base, reason: "Este cupom atingiu o limite de usos." };
-  }
-
-  if (coupon.offerKey && coupon.offerKey !== offer.key) {
-    return { ...base, reason: "Este cupom não vale para a oferta escolhida." };
-  }
-
-  const discountCents = Math.min(coupon.discountCents, offer.priceCents);
-  return {
-    ok: true,
-    reason: "",
-    coupon,
-    discountCents,
-    totalCents: offer.priceCents - discountCents,
-  };
 }

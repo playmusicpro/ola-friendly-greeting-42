@@ -1,0 +1,4 @@
+UPDATE public.stripe_offers SET price_cents=37990, mode='payment', interval=NULL, description='Acesso vitalício ao Play Pro, lote fundador da Black Friday. Pagamento único, sem mensalidade e sem expiração.' WHERE key='lifetime_founder';
+UPDATE public.stripe_offers SET price_cents=2990, mode='payment', interval='month', description='Pagamento avulso que libera 1 mês de acesso. Sem renovação ou cobrança automática.' WHERE key='monthly';
+UPDATE public.stripe_offers SET price_cents=29790, mode='payment', interval='year', description='Pagamento avulso que libera 1 ano de acesso. Sem renovação ou cobrança automática.' WHERE key='yearly';
+UPDATE public.stripe_coupons SET active=false;

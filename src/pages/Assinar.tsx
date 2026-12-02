@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { formatBRL, type BillingOffer } from "@/lib/billing";
 
-/** Checkout público para os botões da página de vendas: /assinar?plano=<chave>&cupom=<código>. */
+/** Checkout público para os botões da página de vendas: /assinar?plano=<chave>. */
 export default function Assinar() {
   const [params] = useSearchParams();
   const { user } = useAuth();
@@ -31,9 +31,8 @@ export default function Assinar() {
     const mail = email.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) { toast.error("Informe um e-mail válido."); return; }
     setBusy(true);
-    const cupom = params.get("cupom");
     const { data, error } = await supabase.functions.invoke("mp-checkout", {
-      body: { action: "create_preference", offer: selected, email: mail, origin: window.location.origin, ...(cupom ? { couponCode: cupom } : {}) },
+      body: { action: "create_preference", offer: selected, email: mail, origin: window.location.origin },
     });
     if (error || !data?.url) {
       setBusy(false);
@@ -58,7 +57,7 @@ export default function Assinar() {
           {offers.map((o) => (
             <button key={o.key} type="button" role="radio" aria-checked={selected === o.key} onClick={() => setSelected(o.key)}
               className={`w-full flex justify-between rounded-xl border px-4 py-3 text-left text-sm ${selected === o.key ? "border-gold bg-gold/10" : "border-foreground/10"}`}>
-              <span>{o.label}</span><span className="font-semibold">{formatBRL(o.priceCents)}</span>
+              <span>{o.label}<span className="block text-xs text-muted-foreground">{o.interval === "year" ? "Avulso · válido por 1 ano, sem cobrança automática" : o.interval === "month" ? "Avulso · válido por 1 mês, sem cobrança automática" : "Pagamento único · acesso vitalício"}</span></span><span className="font-semibold">{formatBRL(o.priceCents)}</span>
             </button>
           ))}
         </div>

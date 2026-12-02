@@ -97,7 +97,6 @@ export async function confirmPayment(admin: SupabaseClient, paymentId: string): 
     if (error) throw new Error(error.message);
     if (changed && changed.length) {
       await grantAccess(admin, changed[0] as Record<string, unknown>);
-      if (o.coupon_code) await admin.rpc("record_coupon_use", { p_code: String(o.coupon_code) });
     }
     return "approved";
   }

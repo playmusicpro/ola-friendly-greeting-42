@@ -12,34 +12,13 @@ export type BillingOffer = {
   highlight: boolean;
 };
 
-export type CouponPreview = {
-  valid: boolean;
-  couponCode?: string;
-  affiliate?: string | null;
-  discountCents: number;
-  priceCents: number;
-  totalCents: number;
-  reason?: string;
-};
-
 /** Máximo de parcelas offered no Checkout para a oferta à vista. */
 export const MAX_INSTALLMENTS = 12;
-
-export function normalizeCouponCode(code: string): string {
-  return code.trim().toUpperCase().replace(/\s+/g, "");
-}
 
 /** Reaproveita o formatador de moeda do app para o preço nunca divergir do resto da interface. */
 export function formatBRL(cents: number): string {
   const value = (Number.isFinite(cents) ? cents : 0) / 100;
   return formatCurrency(value);
-}
-
-/** Valor final depois do desconto do cupom, nunca abaixo de zero. */
-export function applyDiscount(priceCents: number, discountCents: number): number {
-  const price = Number.isFinite(priceCents) ? priceCents : 0;
-  const discount = Number.isFinite(discountCents) ? Math.max(0, discountCents) : 0;
-  return Math.max(0, price - Math.min(discount, price));
 }
 
 /** "12x de R$ 31,66" — arredonda para cima para nunca prometer parcela menor que a real. */
