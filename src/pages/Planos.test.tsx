@@ -102,6 +102,13 @@ describe('Tela de Planos', () => {
     expect(screen.getByText(/12x de R\$ 31,66/)).toBeInTheDocument();
   });
 
+  it('explica que o período avulso expirou ao chegar pelo bloqueio de acesso', () => {
+    mockInvoke();
+    render(<MemoryRouter initialEntries={['/planos?expirado=1']}><Planos /></MemoryRouter>);
+    expect(screen.getByRole('alert')).toHaveTextContent('Seu período avulso expirou');
+    expect(screen.getByRole('alert')).toHaveTextContent('Renove o Plano Mensal ou Anual para voltar a usar as ferramentas do Play Pro.');
+  });
+
   it('não oferece campo de cupom e envia só o plano ao checkout', async () => {
     mockInvoke();
     renderPage();

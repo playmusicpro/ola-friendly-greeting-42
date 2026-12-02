@@ -20,4 +20,5 @@
 - [x] Mover os sete indicadores de Finanças para o final, em grade suave e centralizada.
 - [x] Colocar Finanças do mês imediatamente abaixo de Próximo Show na Dashboard.
 - [x] Finanças do mês logo abaixo de Próximos Eventos, com ícone dourado igual ao de Cofrinhos e Meta.
+- [x] Verificar validade dos planos Mensal/Anual a cada acesso, avisar nos últimos 5 dias e direcionar planos vencidos para renovação; Vitalício, VIP e admin preservados.
 - [x] Recolher por padrão Meta Atual e Seus Cofrinhos, com seta e ações preservadas.

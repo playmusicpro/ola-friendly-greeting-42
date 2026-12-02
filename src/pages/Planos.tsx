@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import {
+  AlertCircle,
   BadgeCheck,
   Clock3,
   CreditCard,
@@ -124,6 +125,18 @@ export default function Planos() {
           </Button>
         )}
       </header>
+
+      {searchParams.get("expirado") === "1" && (
+        <Card role="alert" className="border-gold/30 bg-card/70">
+          <CardContent className="flex items-start gap-3 p-4">
+            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-gold" aria-hidden="true" />
+            <div>
+              <p className="text-sm font-semibold text-foreground">Seu período avulso expirou</p>
+              <p className="mt-1 text-sm text-muted-foreground">Renove o Plano Mensal ou Anual para voltar a usar as ferramentas do Play Pro.</p>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       <div className="flex items-center gap-3">
         <div className="p-3 rounded-xl bg-gradient-to-br from-primary/20 to-gold/20 border border-gold/20">

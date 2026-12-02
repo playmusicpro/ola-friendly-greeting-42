@@ -34,6 +34,7 @@ import DesktopSidebar from "./components/DesktopSidebar";
 import MusicianProfileGate from "./components/MusicianProfileGate";
 import AdminRoute from "./components/AdminRoute";
 import SubscriptionGate from "./components/SubscriptionGate";
+import SubscriptionRenewalBanner from "./components/SubscriptionRenewalBanner";
 import { AppUsageTracker } from './components/AppUsageTracker';
 import { lazy, Suspense } from 'react';
 import { ThemeProvider } from 'next-themes';
@@ -70,13 +71,16 @@ const PaywallLayout = () => (
 
 // Main app layout with sidebar and navigation
 const AppLayout = () => {
-  const isDashboard = useLocation().pathname === "/";
+  const location = useLocation();
+  const isDashboard = location.pathname === "/";
+  const isDashboardPage = isDashboard || location.pathname === "/dashboard";
   return (
     <div className={`min-h-screen flex w-full bg-background ${isDashboard ? "dashboard-stage" : ""}`}>
       <DesktopSidebar />
       {!isDashboard && <MobileHeader />}
       <main className={`flex-1 min-w-0 md:ml-64 pb-[calc(8rem+env(safe-area-inset-bottom))] ${isDashboard ? "pt-0" : "pt-16 md:pt-0 md:pb-8"}`}>
         <div className="container mx-auto p-4 md:p-6 lg:p-8 max-w-7xl">
+          {isDashboardPage && <SubscriptionRenewalBanner />}
           <MusicianProfileGate>
           <Routes>
             <Route path="/" element={<Dashboard />} />
