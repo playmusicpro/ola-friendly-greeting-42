@@ -26,6 +26,8 @@ import {
   MessageCircle
 } from "lucide-react";
 import { faqItems, tooltips } from "@/lib/helpContent";
+import InstallAppDialog from "@/components/InstallAppDialog";
+import { Smartphone } from "lucide-react";
 
 interface HelpCenterProps {
   isOpen: boolean;
@@ -34,6 +36,7 @@ interface HelpCenterProps {
 
 const HelpCenter = ({ isOpen, onClose }: HelpCenterProps) => {
   const [searchQuery, setSearchQuery] = useState("");
+  const [showInstall, setShowInstall] = useState(false);
   const [activeTab, setActiveTab] = useState("faq");
 
   const filteredFaq = faqItems.filter(
@@ -82,6 +85,8 @@ const HelpCenter = ({ isOpen, onClose }: HelpCenterProps) => {
   ];
 
   return (
+    <>
+    <InstallAppDialog open={showInstall} onOpenChange={setShowInstall} />
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-lg max-h-[85vh] p-0 gap-0 bg-card border-gold/20 overflow-hidden">
         <DialogHeader className="p-4 border-b border-border/50">
@@ -90,6 +95,12 @@ const HelpCenter = ({ isOpen, onClose }: HelpCenterProps) => {
             Central de Ajuda
           </DialogTitle>
         </DialogHeader>
+
+        <div className="px-4 pt-4">
+          <Button variant="outline" className="w-full justify-start gap-2 border-gold/30" onClick={() => setShowInstall(true)}>
+            <Smartphone className="h-4 w-4 text-gold" />Instalar App no Celular
+          </Button>
+        </div>
 
         {/* Search */}
         <div className="p-4 border-b border-border/50">
@@ -191,6 +202,7 @@ const HelpCenter = ({ isOpen, onClose }: HelpCenterProps) => {
         </div>
       </DialogContent>
     </Dialog>
+    </>
   );
 };
 

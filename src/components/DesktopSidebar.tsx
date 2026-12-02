@@ -8,12 +8,15 @@ import HelpCenter from "@/components/HelpCenter";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import ModuleArtwork from "@/components/ModuleArtwork";
+import InstallAppDialog from "@/components/InstallAppDialog";
+import { Smartphone } from "lucide-react";
 
 const DesktopSidebar = () => {
   const { isAdmin } = useAdmin();
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [showHelpCenter, setShowHelpCenter] = useState(false);
+  const [showInstall, setShowInstall] = useState(false);
 
   const handleLogout = () => {
     logout();
@@ -119,6 +122,10 @@ const DesktopSidebar = () => {
             <span>Central de Ajuda</span>
           </Button>
           
+<Button variant="ghost" className="w-full justify-start gap-3" onClick={() => setShowInstall(true)}>
+            <Smartphone className="h-5 w-5 text-gold" />
+            <span className="font-medium">Instalar App</span>
+          </Button>
           <Button
             variant="ghost"
             className="w-full justify-start gap-3 text-muted-foreground hover:text-destructive"
@@ -136,6 +143,7 @@ const DesktopSidebar = () => {
         </div>
       </div>
       
+      <InstallAppDialog open={showInstall} onOpenChange={setShowInstall} />
       {/* Help Center Modal */}
       <HelpCenter
         isOpen={showHelpCenter}

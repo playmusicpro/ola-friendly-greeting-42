@@ -13,10 +13,13 @@ import { Button } from "@/components/ui/button";
 import ModuleArtwork from "@/components/ModuleArtwork";
 import HelpCenter from "@/components/HelpCenter";
 import ChromaticTuner from "@/components/ChromaticTuner";
+import InstallAppDialog from "@/components/InstallAppDialog";
+import { Smartphone } from "lucide-react";
 
 const MobileNav = () => {
   const [isMoreOpen, setIsMoreOpen] = useState(false);
   const [showHelpCenter, setShowHelpCenter] = useState(false);
+  const [showInstall, setShowInstall] = useState(false);
   const [showTuner, setShowTuner] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
@@ -111,6 +114,10 @@ const MobileNav = () => {
             ))}
             
             {/* Help Button */}
+            <Button variant="ghost" className="w-full flex items-center justify-start gap-4 px-4 py-4 rounded-xl mt-2" onClick={() => setShowInstall(true)}>
+              <Smartphone className="h-5 w-5 text-gold" />
+              <span className="font-medium">Instalar App</span>
+            </Button>
             <Button variant="ghost"
               onClick={handleHelpClick}
               className="module-navigation w-full flex items-center justify-start gap-4 px-4 py-4 rounded-xl transition-all duration-200 mt-2"
@@ -134,6 +141,7 @@ const MobileNav = () => {
         isOpen={showHelpCenter}
         onClose={() => setShowHelpCenter(false)}
       />
+      <InstallAppDialog open={showInstall} onOpenChange={setShowInstall} />
       <ChromaticTuner open={showTuner} onOpenChange={setShowTuner} />
     </>
   );
