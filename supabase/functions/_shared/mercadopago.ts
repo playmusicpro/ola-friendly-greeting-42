@@ -1,8 +1,9 @@
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.57.2";
 
 const GATEWAY_URL = "https://connector-gateway.lovable.dev/mercadopago";
-export const PUBLISHED_ORIGIN = "https://playprooficialappgestaodecarreirapramusicos.lovable.app";
-const ALLOWED_HOSTS = new Set(["playprooficialappgestaodecarreirapramusicos.lovable.app", "playpro.com", "www.playpro.com"]);
+export const PUBLISHED_ORIGIN = "https://app.playproapp.com.br";
+export const SITE_ORIGIN = "https://playproapp.com.br";
+const ALLOWED_HOSTS = new Set(["app.playproapp.com.br"]);
 
 export async function mercadopago(path: string, init: { method?: string; body?: unknown; idempotencyKey?: string } = {}) {
   const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");

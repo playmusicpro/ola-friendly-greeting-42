@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { ChevronLeft, ChevronRight, Compass, Copy, EllipsisVertical, PlusSquare, Share, Smartphone, CheckCircle2, Download, Chrome } from "lucide-react";
 
-const APP_URL = "https://playprooficialappgestaodecarreirapramusicos.lovable.app";
+const APP_URL = "https://app.playproapp.com.br";
 
 type Step = { title: string; text: string; art: ReactNode; copy?: boolean };
 
