@@ -24,3 +24,5 @@
 - [x] Recolher por padrão Meta Atual e Seus Cofrinhos, com seta e ações preservadas.
 
 - [x] Ajustar cabeçalhos mobile/PWA com safe area, simetria do dock e menu compacto pela direita com elevação interativa; 9 testes e componentes conferidos em 320/390/598/1280px. Sessão real indisponível neste Supabase externo.
+
+- [x] Intensificar magnificação do menu por mouse/toque e organizar Configurações em três abas, preservando dados e salvamento; 15 testes aprovados e visual conferido em 320/587/1280px com dados de teste. Verificação com conta real permanece indisponível.

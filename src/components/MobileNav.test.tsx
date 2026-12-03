@@ -40,4 +40,20 @@ describe('Play do Painel', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Finanças$/ }));
     expect(screen.getByTestId('current-path').textContent).toBe('/financas');
   });
+
+  it('mantém a navegação após o foco e um gesto de toque no menu', () => {
+    render(<MemoryRouter initialEntries={['/']}><MobileNav /><CurrentPath /></MemoryRouter>);
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir menu' }));
+    const settings = screen.getByRole('button', { name: /^Configurações$/ });
+    fireEvent.focus(settings);
+    const container = settings.parentElement;
+    if (!container) throw new Error('Menu não encontrado');
+    const touch = { clientX: 20, clientY: 20 };
+    fireEvent.touchStart(container, { touches: [touch], changedTouches: [touch] });
+    fireEvent.touchMove(container, { touches: [touch], changedTouches: [touch] });
+    fireEvent.touchEnd(container, { touches: [], changedTouches: [touch] });
+    fireEvent.click(settings);
+    expect(screen.getByTestId('current-path').textContent).toBe('/configuracoes');
+    expect(screen.queryByRole('dialog', { name: 'Menu' })).not.toBeInTheDocument();
+  });
 });

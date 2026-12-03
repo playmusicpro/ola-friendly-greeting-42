@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { User, Music, Bell, HelpCircle, Info, Save, Check, Mail } from "lucide-react";
+import { User, Music, Bell, HelpCircle, Info, Save, Check, Mail, Landmark, FileText, ChevronDown, Settings as SettingsIcon } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,6 +14,7 @@ import ResetAllDataCard from "@/components/ResetAllDataCard";
 import HelpCenter from "@/components/HelpCenter";
 import Onboarding from "@/components/Onboarding";
 import { useOnboarding } from "@/hooks/useOnboarding";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import LegalProfileEditor from '@/components/LegalProfileEditor';
 
 const Configuracoes = () => {
@@ -32,6 +33,7 @@ const Configuracoes = () => {
   
   const [isSaving, setIsSaving] = useState(false);
   const [showHelpCenter, setShowHelpCenter] = useState(false);
+  const [activeTab, setActiveTab] = useState("artist");
 
   useEffect(() => {
     if (profile) {
@@ -75,26 +77,28 @@ const Configuracoes = () => {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="mb-2">
-        <h1 className="text-4xl font-bold mb-3 bg-gradient-to-r from-primary to-gold bg-clip-text text-transparent">
-          Configurações
-        </h1>
-        <p className="text-muted-foreground text-lg">
-          Personalize sua experiência no Play Pro
-        </p>
-      </div>
-
+    <div className="settings-page mx-auto w-full max-w-4xl space-y-5">
+      <header className="flex items-center gap-3">
+        <div className="rounded-lg bg-gold/10 p-3 text-gold"><SettingsIcon /></div>
+        <h1 className="text-2xl font-semibold text-foreground">Configurações</h1>
+      </header>
+      <Tabs value={activeTab} onValueChange={setActiveTab}>
+        <TabsList aria-label="Áreas de Configurações" className="settings-tabs">
+          <TabsTrigger id="settings-tab-artist" aria-controls="settings-panel-artist" value="artist"><User className="h-4 w-4" /><span>Perfil Artístico</span></TabsTrigger>
+          <TabsTrigger id="settings-tab-legal" aria-controls="settings-panel-legal" value="legal"><FileText className="h-4 w-4" /><span>Dados Jurídicos &amp; Endereço</span></TabsTrigger>
+          <TabsTrigger id="settings-tab-bank" aria-controls="settings-panel-bank" value="bank"><Landmark className="h-4 w-4" /><span>Dados Bancários</span></TabsTrigger>
+        </TabsList>
+      </Tabs>
+      <div role="tabpanel" id="settings-panel-artist" aria-labelledby="settings-tab-artist" hidden={activeTab !== 'artist'}>
       {/* Profile */}
-      <Card className="p-6 shadow-lg border-primary/10">
+      <Card className="settings-card">
         <div className="flex items-center gap-3 mb-6">
-          <div className="p-3 rounded-xl bg-primary/10">
-            <User className="h-6 w-6 text-primary" />
+          <div className="p-2 rounded-lg bg-gold/10">
+            <User className="h-5 w-5 text-gold" />
           </div>
           <div>
-            <h2 className="text-xl font-semibold">Perfil do Músico</h2>
-            <p className="text-sm text-muted-foreground">Suas informações pessoais</p>
+            <h2 className="text-xl font-semibold">Perfil Artístico</h2>
+            
           </div>
         </div>
 
@@ -152,13 +156,13 @@ const Configuracoes = () => {
             </div>
           </div>
         </div>
-      </Card>
 
       {/* Save Button */}
       <Button 
+        variant="gold"
         onClick={handleSave}
         disabled={isSaving || isLoading || !profile}
-        className="w-full md:w-auto bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl shadow-md px-8 py-2 gap-2"
+        className="settings-save mt-6 gap-2"
       >
         {isSaving ? (
           <>
@@ -173,10 +177,17 @@ const Configuracoes = () => {
         )}
       </Button>
 
-      <LegalProfileEditor />
+      </Card>
+      </div>
+      <div role="tabpanel" id={`settings-panel-${activeTab === 'bank' ? 'bank' : 'legal'}`} aria-labelledby={`settings-tab-${activeTab === 'bank' ? 'bank' : 'legal'}`} hidden={activeTab === 'artist'}>
+        <LegalProfileEditor section={activeTab === 'bank' ? 'bank' : 'legal'} />
+      </div>
+      <details className="settings-extra">
+        <summary className="flex cursor-pointer items-center justify-between gap-3 py-4 text-sm font-medium text-gold"><span>Preferências, ajuda e conta</span><ChevronDown className="h-4 w-4" /></summary>
+        <div className="space-y-4 pb-4">
 
       {/* Preferences */}
-      <Card className="p-6">
+      <section className="border-b border-border py-4">
         <div className="flex items-center gap-3 mb-6">
           <div className="p-3 rounded-lg bg-primary/10">
             <Music className="h-6 w-6 text-primary" />
@@ -193,9 +204,7 @@ const Configuracoes = () => {
               <p className="font-medium">Idioma</p>
               <p className="text-sm text-muted-foreground">Português (Brasil)</p>
             </div>
-            <Button variant="outline" size="sm" disabled>
-              Fixo em PT-BR
-            </Button>
+<span className="text-xs text-muted-foreground">PT-BR</span>
           </div>
 
           <Separator />
@@ -226,15 +235,13 @@ const Configuracoes = () => {
               <p className="font-medium">Moeda</p>
               <p className="text-sm text-muted-foreground">Real (R$)</p>
             </div>
-            <Button variant="outline" size="sm">
-              BRL
-            </Button>
+<span className="text-xs text-muted-foreground">BRL</span>
           </div>
         </div>
-      </Card>
+      </section>
 
       {/* Notifications */}
-      <Card className="p-6">
+      <section className="border-b border-border py-4">
         <div className="flex items-center gap-3 mb-6">
           <div className="p-3 rounded-lg bg-primary/10">
             <Bell className="h-6 w-6 text-primary" />
@@ -248,10 +255,10 @@ const Configuracoes = () => {
         <p className="text-muted-foreground text-sm">
           Em breve você poderá receber lembretes sobre shows, metas e gastos diretamente no app.
         </p>
-      </Card>
+      </section>
 
       {/* Help */}
-      <Card className="p-6">
+      <section className="border-b border-border py-4">
         <div className="flex items-center gap-3 mb-6">
           <div className="p-3 rounded-lg bg-gold/10">
             <HelpCircle className="h-6 w-6 text-gold" />
@@ -278,7 +285,7 @@ const Configuracoes = () => {
             </a>
           </Button>
         </div>
-      </Card>
+      </section>
       
       {/* Modais */}
       <Onboarding
@@ -294,16 +301,9 @@ const Configuracoes = () => {
 
       <ResetAllDataCard />
 
-      {/* About */}
-      <Card className="p-8 text-center shadow-lg border-gold/20 bg-gradient-to-b from-card to-gold/5">
-        <h1 className="text-3xl font-bold bg-gradient-to-r from-primary via-gold to-primary bg-clip-text text-transparent mb-3">
-          Play Pro
-        </h1>
-        <p className="text-sm text-muted-foreground mb-1 font-medium">Versão 1.0.0</p>
-        <p className="text-xs text-muted-foreground/80">
-          © 2024 Play Pro. Assistente para músicos profissionais.
-        </p>
-      </Card>
+      <footer className="space-y-1 text-center text-xs text-muted-foreground"><p>Play Pro · Versão 1.0.0</p><p>© 2024 Play Pro. Assistente para músicos profissionais.</p></footer>
+        </div>
+      </details>
     </div>
   );
 };

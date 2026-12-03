@@ -50,11 +50,25 @@ const MobileNav = () => {
 
   const menuItems = isDashboard ? [...mainNavItems.filter(item => item.path !== "/"), ...moreNavItems] : moreNavItems;
   const proximity = (index: number) => activeMenuItem === index ? "active" : activeMenuItem !== null && Math.abs(activeMenuItem - index) === 1 ? "near" : "rest";
-  const trackMenuPointer = (event: PointerEvent<HTMLDivElement>) => {
-    const item = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>("[data-menu-index]");
-    const index = item?.dataset.menuIndex;
-    setActiveMenuItem(index === undefined ? null : Number(index));
+  const trackMenuPosition = (container: HTMLDivElement, x: number, y: number) => {
+    const bounds = container.getBoundingClientRect();
+    if (x < bounds.left || x > bounds.right || y < bounds.top || y > bounds.bottom) {
+      setActiveMenuItem(null);
+      return;
+    }
+    let nearest: number | null = null;
+    let distance = Infinity;
+    container.querySelectorAll<HTMLElement>("[data-menu-index]").forEach(item => {
+      const rect = item.getBoundingClientRect();
+      const nextDistance = Math.abs(y - (rect.top + rect.height / 2));
+      if (nextDistance < distance) {
+        distance = nextDistance;
+        nearest = Number(item.dataset.menuIndex);
+      }
+    });
+    setActiveMenuItem(distance <= 42 ? nearest : null);
   };
+  const trackMenuPointer = (event: PointerEvent<HTMLDivElement>) => trackMenuPosition(event.currentTarget, event.clientX, event.clientY);
 
   const handleHelpClick = () => {
     setIsMoreOpen(false);
@@ -108,12 +122,13 @@ const MobileNav = () => {
             </div>
           </SheetHeader>
           
-          <div className="module-menu mobile-menu-items" onPointerMove={trackMenuPointer} onPointerLeave={() => setActiveMenuItem(null)} onPointerUp={event => { if (event.pointerType !== "mouse") setActiveMenuItem(null); }} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setActiveMenuItem(null); }}>
+          <div className="module-menu mobile-menu-items" onPointerDown={trackMenuPointer} onPointerMove={trackMenuPointer} onPointerLeave={() => setActiveMenuItem(null)} onPointerCancel={() => setActiveMenuItem(null)} onTouchMove={event => { const touch = event.touches[0]; if (touch) trackMenuPosition(event.currentTarget, touch.clientX, touch.clientY); }} onTouchEnd={() => setActiveMenuItem(null)} onPointerUp={event => { if (event.pointerType !== "mouse") setActiveMenuItem(null); }} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setActiveMenuItem(null); }}>
             {menuItems.map((item, index) => (
               <Button variant="ghost"
                 key={item.path + item.label}
                 data-menu-index={index}
                 data-proximity={proximity(index)}
+                data-neighbor={activeMenuItem !== null && index < activeMenuItem ? "above" : "below"}
                 onFocus={() => setActiveMenuItem(index)}
                 onClick={() => handleMoreItemClick(item.path)}
                 aria-current={location.pathname === item.path ? 'page' : undefined}
