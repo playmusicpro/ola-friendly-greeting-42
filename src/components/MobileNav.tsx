@@ -1,14 +1,14 @@
-import { useState } from "react";
+import { useState, type PointerEvent } from "react";
 import { Home, CalendarDays, DollarSign, Music2, Menu, Video, Trophy, Settings, X, Users, HelpCircle, Play, AudioLines, Ticket } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import { useNavigate, useLocation } from "react-router-dom";
 import {
-  Drawer,
-  DrawerContent,
-  DrawerHeader,
-  DrawerTitle,
-  DrawerClose,
-} from "@/components/ui/drawer";
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetClose,
+} from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import ModuleArtwork from "@/components/ModuleArtwork";
 import HelpCenter from "@/components/HelpCenter";
@@ -18,12 +18,13 @@ import { Smartphone } from "lucide-react";
 
 const MobileNav = () => {
   const [isMoreOpen, setIsMoreOpen] = useState(false);
+  const [activeMenuItem, setActiveMenuItem] = useState<number | null>(null);
   const [showHelpCenter, setShowHelpCenter] = useState(false);
   const [showInstall, setShowInstall] = useState(false);
   const [showTuner, setShowTuner] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
-  const isDashboard = location.pathname === "/";
+  const isDashboard = location.pathname === "/" || location.pathname === "/dashboard";
 
   const mainNavItems = [
     { icon: Home, label: "Painel", path: "/" },
@@ -47,6 +48,14 @@ const MobileNav = () => {
     setIsMoreOpen(false);
   };
 
+  const menuItems = isDashboard ? [...mainNavItems.filter(item => item.path !== "/"), ...moreNavItems] : moreNavItems;
+  const proximity = (index: number) => activeMenuItem === index ? "active" : activeMenuItem !== null && Math.abs(activeMenuItem - index) === 1 ? "near" : "rest";
+  const trackMenuPointer = (event: PointerEvent<HTMLDivElement>) => {
+    const item = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>("[data-menu-index]");
+    const index = item?.dataset.menuIndex;
+    setActiveMenuItem(index === undefined ? null : Number(index));
+  };
+
   const handleHelpClick = () => {
     setIsMoreOpen(false);
     setShowHelpCenter(true);
@@ -54,7 +63,7 @@ const MobileNav = () => {
 
   return (
     <>
-      {isDashboard ? <nav aria-label="Navegação do Painel" className="dashboard-dock fixed left-1/2 -translate-x-1/2 bottom-5">
+      {isDashboard ? <nav aria-label="Navegação do Painel" className="dashboard-dock">
         <Button variant="ghost" className="dashboard-dock-tab" onClick={() => setShowTuner(true)} aria-label="Abrir afinador" title="Abrir afinador"><AudioLines className="h-5 w-5" /><span>Afinador</span></Button>
         <Button className="dashboard-play" size="icon" aria-label="Abrir Panorama Visual" title="Abrir Panorama Visual" onClick={() => navigate('/panorama')}><Play className="h-7 w-7 fill-current" /></Button>
         <Button variant="ghost" className="dashboard-dock-tab" onClick={() => setIsMoreOpen(true)} aria-label="Abrir menu" title="Abrir menu"><Menu className="h-5 w-5" /><span>Menu</span></Button>
@@ -86,26 +95,29 @@ const MobileNav = () => {
       </nav>}
 
       {/* Drawer do menu "Mais" */}
-      <Drawer open={isMoreOpen} onOpenChange={setIsMoreOpen}>
-        <DrawerContent className="bg-card border-gold/20">
-          <DrawerHeader className="border-b border-gold/10 pb-4">
+      <Sheet open={isMoreOpen} onOpenChange={open => { setIsMoreOpen(open); if (!open) setActiveMenuItem(null); }}>
+        <SheetContent side="right" aria-describedby={undefined} className="mobile-menu-panel">
+          <SheetHeader className="border-b border-gold/10 pb-4">
             <div className="flex items-center justify-between">
-              <DrawerTitle className="text-lg font-bold text-gold">Menu</DrawerTitle>
-              <DrawerClose asChild>
-                <Button variant="ghost" className="text-muted-foreground hover:text-foreground transition-colors">
+              <SheetTitle className="text-lg font-bold text-gold">Menu</SheetTitle>
+              <SheetClose asChild>
+                <Button variant="ghost" size="icon" aria-label="Fechar menu" className="text-muted-foreground hover:text-foreground transition-colors">
                   <X className="h-5 w-5" />
                 </Button>
-              </DrawerClose>
+              </SheetClose>
             </div>
-          </DrawerHeader>
+          </SheetHeader>
           
-          <div className="module-menu p-4 space-y-2 overflow-y-auto">
-            {(isDashboard ? [...mainNavItems.filter(item => item.path !== "/"), ...moreNavItems] : moreNavItems).map((item) => (
+          <div className="module-menu mobile-menu-items" onPointerMove={trackMenuPointer} onPointerLeave={() => setActiveMenuItem(null)} onPointerUp={event => { if (event.pointerType !== "mouse") setActiveMenuItem(null); }} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setActiveMenuItem(null); }}>
+            {menuItems.map((item, index) => (
               <Button variant="ghost"
                 key={item.path + item.label}
+                data-menu-index={index}
+                data-proximity={proximity(index)}
+                onFocus={() => setActiveMenuItem(index)}
                 onClick={() => handleMoreItemClick(item.path)}
                 aria-current={location.pathname === item.path ? 'page' : undefined}
-                className="module-navigation w-full flex items-center justify-start gap-4 px-4 py-4 rounded-xl transition-all duration-200"
+                className="module-navigation mobile-menu-item"
               >
                 <ModuleArtwork module={item.path} />
                 <item.icon className="h-5 w-5" />
@@ -114,13 +126,16 @@ const MobileNav = () => {
             ))}
             
             {/* Help Button */}
-            <Button variant="ghost" className="w-full flex items-center justify-start gap-4 px-4 py-4 rounded-xl mt-2" onClick={() => setShowInstall(true)}>
+            <Button variant="ghost" className="mobile-menu-item" data-menu-index={menuItems.length} data-proximity={proximity(menuItems.length)} onFocus={() => setActiveMenuItem(menuItems.length)} onClick={() => { setIsMoreOpen(false); setShowInstall(true); }}>
               <Smartphone className="h-5 w-5 text-gold" />
               <span className="font-medium">Instalar App</span>
             </Button>
             <Button variant="ghost"
               onClick={handleHelpClick}
-              className="module-navigation w-full flex items-center justify-start gap-4 px-4 py-4 rounded-xl transition-all duration-200 mt-2"
+              data-menu-index={menuItems.length + 1}
+              data-proximity={proximity(menuItems.length + 1)}
+              onFocus={() => setActiveMenuItem(menuItems.length + 1)}
+              className="module-navigation mobile-menu-item"
             >
               <ModuleArtwork module="help" />
               <HelpCircle className="h-5 w-5" />
@@ -133,8 +148,8 @@ const MobileNav = () => {
               <span className="font-semibold text-gold">Play Pro</span> v1.0
             </p>
           </div>
-        </DrawerContent>
-      </Drawer>
+        </SheetContent>
+      </Sheet>
       
       {/* Help Center Modal */}
       <HelpCenter

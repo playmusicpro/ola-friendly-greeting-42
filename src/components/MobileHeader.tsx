@@ -20,8 +20,8 @@ const MobileHeader = () => {
   };
 
   return (
-    <header className="md:hidden fixed top-0 left-0 right-0 h-16 bg-black/95 border-b border-gold/20 z-40 backdrop-blur-sm">
-      <div className="flex items-center justify-between px-4 h-full">
+    <header className="app-topbar md:hidden">
+      <div className="flex w-full items-center justify-between">
         <h1 className="text-xl font-bold bg-gradient-to-r from-primary via-gold to-primary bg-clip-text text-transparent">
           Play Pro
         </h1>

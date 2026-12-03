@@ -52,6 +52,9 @@ All colors MUST be HSL.
 
     --radius: 0.75rem;
     --dock-layer: 40;
+    --app-topbar-height: calc(68px + env(safe-area-inset-top, 16px));
+    --app-topbar-surface: hsl(var(--background) / 0.94);
+    --menu-item-glow: 0 3px 14px hsl(var(--gold) / 0.12);
     --card-action-border: hsl(var(--neon-violet) / 0.4);
     --card-action-shadow: 0 0 10px hsl(var(--neon-violet) / 0.25), inset 0 0 6px hsl(var(--neon-blue) / 0.15);
     --card-action-active-shadow: 0 0 14px hsl(var(--neon-blue) / 0.35);
@@ -743,7 +746,7 @@ All colors MUST be HSL.
   }
   .mobile-floating-dock {
     left: 50%;
-    bottom: 16px;
+    bottom: calc(20px + env(safe-area-inset-bottom, 0px));
     transform: translateX(-50%);
     width: min(420px, calc(100% - 24px));
     padding: 6px;
@@ -759,7 +762,7 @@ All colors MUST be HSL.
     position: fixed;
     z-index: var(--dock-layer);
     overflow: visible;
-    padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px));
+    padding-block: 6px;
   }
   .mobile-floating-dock .mobile-dock-item {
     display: flex;
@@ -781,6 +784,104 @@ All colors MUST be HSL.
   }
   .app-foreground main {
     padding-bottom: calc(136px + env(safe-area-inset-bottom, 0px));
+  }
+  .app-main {
+    padding-top: var(--app-topbar-height);
+  }
+  .app-topbar {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: var(--dock-layer);
+    height: var(--app-topbar-height);
+    padding: calc(env(safe-area-inset-top, 16px) + 12px) 16px 12px;
+    align-items: center;
+    background: var(--app-topbar-surface);
+    border-bottom: 1px solid hsl(var(--gold) / 0.14);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+  }
+  .app-topbar:not(.dashboard-topbar) {
+    display: flex;
+  }
+  .dashboard-topbar {
+    display: flex;
+    gap: 12px;
+  }
+  .mobile-menu-panel[data-state] {
+    display: flex;
+    flex-direction: column;
+    width: max-content;
+    max-width: calc(100vw - 32px);
+    height: 100dvh;
+    padding: calc(env(safe-area-inset-top, 16px) + 12px) 0 calc(env(safe-area-inset-bottom, 0px) + 12px);
+    gap: 0;
+    border-color: hsl(var(--gold) / 0.2);
+    background: var(--app-topbar-surface);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+  }
+  .mobile-menu-panel > button {
+    display: none;
+  }
+  .mobile-menu-panel > div:first-child {
+    padding-inline: 20px;
+  }
+  .mobile-menu-items {
+    min-height: 0;
+    max-height: none;
+    padding: 14px 18px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    flex: 1;
+  }
+  .mobile-menu-panel .mobile-menu-item {
+    position: relative;
+    display: flex;
+    justify-content: flex-start;
+    gap: 12px;
+    width: 100%;
+    height: 52px;
+    padding: 12px;
+    margin-block: 4px;
+    border-radius: 8px;
+    min-height: 52px;
+    color: hsl(var(--foreground));
+    white-space: nowrap;
+    transition: transform 180ms ease, background-color 180ms ease, box-shadow 180ms ease;
+    transform-origin: right center;
+  }
+  .mobile-menu-item > svg {
+    flex-shrink: 0;
+  }
+  .mobile-menu-panel .mobile-menu-item:hover {
+    color: hsl(var(--foreground));
+  }
+  .mobile-menu-panel .mobile-menu-item[data-proximity="active"] {
+    transform: translateY(-3px) scale(1.025);
+    background: hsl(var(--gold) / 0.1);
+    box-shadow: var(--menu-item-glow);
+  }
+  .mobile-menu-panel .mobile-menu-item[data-proximity="near"] {
+    transform: translateY(-1px) scale(1.01);
+    background: hsl(var(--gold) / 0.04);
+  }
+  @media (min-width: 768px) {
+    .app-main { padding-top: 0; }
+    .app-topbar:not(.dashboard-topbar) { display: none; }
+    .dashboard-topbar {
+      position: sticky;
+      top: 0;
+      margin-top: -24px;
+      padding-inline: 0;
+    }
+  }
+  @media (min-width: 1024px) {
+    .dashboard-topbar { margin-top: -32px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .mobile-menu-panel .mobile-menu-item { transition: none; transform: none !important; }
+    .mobile-menu-panel { animation: none !important; }
   }
   .finance-page {
     padding-bottom: 24px;
@@ -916,10 +1017,10 @@ All colors MUST be HSL.
   }
   .dashboard-dock {
     left: 50%;
-    bottom: 20px;
+    bottom: calc(20px + env(safe-area-inset-bottom, 0px));
     transform: translateX(-50%);
     width: min(340px, calc(100% - 24px));
-    height: calc(72px + env(safe-area-inset-bottom, 0px));
+    height: 74px;
     display: grid;
     grid-template-columns: minmax(0, 1fr) 80px minmax(0, 1fr);
     align-items: center;
