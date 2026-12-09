@@ -73,6 +73,7 @@ export interface Expense {
 
 export interface FixedExpense {
   id: string;
+  createdAt?: string;
   description: string;
   amount: number;
   dueDay: number;

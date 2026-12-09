@@ -2,14 +2,15 @@ import { PiggyBank, Home as HomeIcon, TrendingDown, TrendingUp, AlertTriangle, P
 import { FixedExpenseForm } from '@/components/FixedExpenseForm';
 import type { FixedExpense, GeneralExpense, Show, ShowMusician } from '@/types';
 import { ShowForm } from '@/components/ShowForm';
-import StatCard from "@/components/StatCard";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Progress } from "@/components/ui/progress";
 import { useFinancialData } from "@/hooks/useFinancialData";
 import { useToast } from "@/hooks/use-toast";
-import { calculateMonthlyFinancials, calculateCashProjection, showOutstanding, showCashReceipts, formatCurrency, formatPercentage } from "@/lib/calculations";
+import { showOutstanding, showCashReceipts, formatCurrency, formatPercentage } from "@/lib/calculations";
+import { calculateFinancialPeriod, financePeriodLabels } from '@/lib/financialPeriod';
+import { useFinancePeriod } from '@/hooks/useFinancePeriod';
+import FinancePeriodOverview from '@/components/FinancePeriodOverview';
 import { ExpenseForm } from "@/components/ExpenseForm";
 import { useExpenseCategories } from "@/hooks/useExpenseCategories";
 import { PiggyBankForm } from "@/components/PiggyBankForm";
@@ -31,7 +32,7 @@ const Financas = () => {
   const { toast } = useToast();
   const {
     shows, showMusicians, setMusicianPaid, deleteShowMusician, setShowSettled, expenses, fixedExpenses, incomes, saveFixedExpense, updateShow,
-    generalExpenses, piggyBanks, goalMovements, deleteFixedExpense, setFixedExpenseActive,
+    generalExpenses, piggyBanks, goalMovements, deleteFixedExpense, setFixedExpenseActive, financialError, isFinancialLoading,
     addGeneralExpense, updateGeneralExpense, deleteGeneralExpense,
     addPiggyBank, addToPiggyBank, withdrawFromPiggyBank, deletePiggyBank,
   } = useFinancialData();
@@ -49,11 +50,14 @@ const Financas = () => {
   const [transactionPiggyId, setTransactionPiggyId] = useState<string | null>(null);
   const [transactionType, setTransactionType] = useState<'deposito' | 'retirada'>('deposito');
 
-  const projection = calculateCashProjection(shows, showMusicians);
-  const monthly = calculateMonthlyFinancials(shows, expenses, fixedExpenses, incomes, new Date(), { goalMovements, piggyBanks });
+  const { period, setPeriod } = useFinancePeriod();
+  const financialInput = { shows, expenses, fixedExpenses, incomes, goalMovements, piggyBanks, generalExpenses, customCategories };
+  const monthly = calculateFinancialPeriod(financialInput, period);
+  const periodLabel = financePeriodLabels[period];
+  const periodShows = monthly.selectedShows;
   const totalFixas = monthly.despesasFixas;
   const [category, setCategory] = useState("todos");
-  const filteredExpenses = generalExpenses.filter(exp => category === "todos" || exp.categoria === category);
+  const filteredExpenses = generalExpenses.filter(exp => exp.data >= monthly.start && exp.data <= monthly.end && (category === "todos" || exp.categoria === category));
   const totalFilteredExpenses = filteredExpenses.reduce((sum, exp) => sum + exp.valor, 0);
   const totalPiggyBanks = piggyBanks.reduce((sum, pb) => sum + pb.valorAtual, 0);
   const dre = monthly.dre;
@@ -121,24 +125,20 @@ const Financas = () => {
         </h1>
       </div>
 
-      {/* Tabs */}
-      <Tabs defaultValue="lancamentos" className="space-y-6">
-        <TabsList aria-label="Áreas de Finanças" className="finance-segmented">
-          <TabsTrigger value="lancamentos"><span className="sm:hidden">Extrato</span><span className="hidden sm:inline">Lançamentos / Extrato</span></TabsTrigger>
-          <TabsTrigger value="planejamento">Planejamento</TabsTrigger>
-          <TabsTrigger value="relatorios">Relatórios</TabsTrigger>
-        </TabsList>
+      {financialError ? <p role="alert" className="text-destructive">Não foi possível carregar todos os dados financeiros. Tente novamente.</p> : isFinancialLoading ? <p role="status" className="text-muted-foreground">Carregando dados financeiros…</p> : <FinancePeriodOverview input={financialInput} totals={monthly} period={period} onPeriodChange={setPeriod} />}
+      <section className="space-y-6" aria-label="Gestão financeira">
+        <div><h2 className="text-lg font-semibold">Lançamentos e Pagamentos</h2><p className="text-xs text-muted-foreground">{periodLabel}</p></div>
 
         {/* Gastos Gerais */}
-        <TabsContent value="lancamentos" className="space-y-6">
+        <div className="space-y-6">
           <CollapsibleSection
             title="Cachês e Pagamentos"
             icon={TrendingUp}
-            summary={`${shows.length} show(s) · ${formatCurrency(shows.reduce((sum, show) => sum + showOutstanding(show), 0))} a receber`}
+            summary={`${periodShows.length} show(s) · ${formatCurrency(monthly.projecaoCaixa)} a receber`}
             contentClassName="space-y-1"
           >
-            {shows.length === 0 && <p className="py-3 text-sm text-muted-foreground">Nenhum show cadastrado</p>}
-            {shows.map(show => { const paid = showOutstanding(show) === 0; const team = showMusicians.filter(m => m.showId === show.id); return (
+            {periodShows.length === 0 && <p className="py-3 text-sm text-muted-foreground">Nenhum show no período</p>}
+            {periodShows.map(show => { const paid = showOutstanding(show) === 0; const team = showMusicians.filter(m => m.showId === show.id); return (
               <div key={show.id} className="py-3 border-b border-border last:border-b-0 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-3"><div className="min-w-0"><h3 className="font-semibold break-words">{show.title || show.local}</h3><p className="text-xs text-muted-foreground">{formatDateBR(show.date)} · {show.realizado ? 'Realizado' : 'Agendado'}</p><p className="text-sm mt-1">Recebido: {formatCurrency(showCashReceipts(show).reduce((sum, receipt) => sum + receipt.amount, 0))} · Restante: {formatCurrency(showOutstanding(show))}</p>{!show.cashTracking && <p className="text-xs text-muted-foreground mt-1">Registro anterior · pagamentos a conferir</p>}</div>
                   <div className="flex flex-wrap items-center gap-2"><Badge variant="outline" className={paid ? 'border-success/40 bg-success/10 text-success' : 'border-gold/40 bg-gold/10 text-gold'}>{paid ? 'Pago' : 'A Receber'}</Badge><Switch checked={paid} aria-label={`Status de recebimento de ${show.title || show.local}`} className={paid ? 'data-[state=checked]:bg-success' : 'data-[state=unchecked]:bg-gold/60'} onCheckedChange={async value => { if (await setShowSettled(show.id, value)) toast({ title: value ? 'Cachê marcado como pago' : 'Cachê voltou para A Receber' }); }} /><Button variant="outline" size="sm" onClick={() => setEditingPayment(show)}>Editar</Button></div></div>
@@ -208,7 +208,7 @@ const Financas = () => {
           <CollapsibleSection
             title="Despesas Fixas"
             icon={HomeIcon}
-            summary={`${fixedExpenses.length} despesa(s) · ${formatCurrency(totalFixas)} por mês`}
+            summary={`${fixedExpenses.length} despesa(s) · ${formatCurrency(totalFixas)} no período`}
             actions={<Button onClick={() => { setEditingFixed(undefined); setShowFixedForm(true); }}><Plus className="h-4 w-4 sm:mr-2" />Adicionar</Button>}
           >
             <div className="space-y-3">
@@ -233,16 +233,17 @@ const Financas = () => {
             </div>
             <div className="mt-6 pt-6 border-t border-border">
               <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Total mensal</span>
+                <span className="text-muted-foreground">Total no período</span>
                 <span className="text-2xl font-bold text-destructive">{formatCurrency(totalFixas)}</span>
               </div>
             </div>
           </CollapsibleSection>
 
-        </TabsContent>
+        </div>
 
         {/* Cofrinhos */}
-        <TabsContent value="planejamento" className="space-y-6">
+        <div className="space-y-6">
+          <div><h2 className="text-lg font-semibold">Planejamento</h2><p className="text-xs text-muted-foreground">Metas e cofrinhos · saldos atuais para movimentação</p></div>
           <FinancialGoals />
           <Card className="dashboard-block p-4 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
@@ -313,9 +314,9 @@ const Financas = () => {
               </div>
             )}
           </Card>
-        </TabsContent>
+        </div>
 
-        <TabsContent value="relatorios" className="space-y-6">
+        <div className="space-y-6">
       {/* DRE Simplificado */}
       <Card className="dashboard-block p-4 sm:p-6 border-gold/20">
         <div className="flex items-center gap-3 mb-6">
@@ -324,7 +325,7 @@ const Financas = () => {
           </div>
           <div>
             <h2 className="text-xl font-semibold">DRE Simplificado</h2>
-            <p className="text-xs text-muted-foreground">Demonstrativo de Resultado do Mês</p>
+            <p className="text-xs text-muted-foreground">{periodLabel}</p>
           </div>
         </div>
         <div className="space-y-4">
@@ -367,7 +368,7 @@ const Financas = () => {
           {dre.margemFinal < 0 && (
             <div className="flex items-center gap-3 p-4 bg-destructive/10 border border-destructive/20 rounded-xl">
               <AlertTriangle className="h-5 w-5 text-destructive" />
-              <p className="text-sm text-destructive font-medium">Atenção: Suas despesas superaram sua receita este mês</p>
+              <p className="text-sm text-destructive font-medium">Atenção: Suas despesas superaram sua receita neste período</p>
             </div>
           )}
         </div>
@@ -382,19 +383,6 @@ const Financas = () => {
               <Button variant="outline" onClick={() => navigate('/analises')}>Análise por Evento</Button>
             </div>
           </Card>
-        </TabsContent>
-      </Tabs>
-
-      <section aria-labelledby="finance-summary-title" className="finance-summary-section">
-        <h2 id="finance-summary-title" className="text-lg font-semibold">Resumo financeiro</h2>
-        <div className="finance-summary">
-          <StatCard title="Custos Totais" value={formatCurrency(monthly.totalGastos)} icon={TrendingDown} trend={`${generalExpenses.length} gasto(s) registrado(s)`} variant="default" />
-          <StatCard title="Faturamento Bruto" value={formatCurrency(monthly.faturamentoBruto)} icon={TrendingUp} />
-          <StatCard title="Lucro Líquido Real" value={formatCurrency(monthly.lucroLiquidoReal)} icon={TrendingUp} trend={`${formatPercentage(dre.margemFinal)} de margem`} />
-          <StatCard title="Saldo Disponível no Caixa" value={formatCurrency(monthly.saldoDisponivel)} icon={PiggyBank} />
-          <StatCard title="Projeção de Caixa Futura" value={formatCurrency(projection.saldo)} icon={TrendingUp} trend={`+${formatCurrency(projection.receitas)} a receber · −${formatCurrency(projection.despesas)} músicos (${projection.shows} show(s))`} />
-          <StatCard title="Cofrinhos" value={formatCurrency(totalPiggyBanks)} icon={PiggyBank} trend={`${piggyBanks.length} cofrinho(s) ativo(s)`} variant="gold" />
-          <StatCard title="Despesas Fixas" value={formatCurrency(totalFixas)} icon={HomeIcon} trend="Compromissos recorrentes" variant="default" />
         </div>
       </section>
     </div>

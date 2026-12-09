@@ -3,6 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { toISODate } from '@/lib/calculations';
 import { showSchema } from '@/lib/showForm';
+import { readAllRows } from '@/lib/readAllRows';
 import { toast } from '@/hooks/use-toast';
 import {
   Show, Expense, FixedExpense, Project, Income, NotificationSettings,
@@ -85,6 +86,7 @@ const toExpense = (r: any): Expense => ({
 
 const toFixedExpense = (r: any): FixedExpense => ({
   id: r.id,
+  createdAt: r.created_at,
   description: r.descricao,
   amount: num(r.valor),
   dueDay: num(r.dia_vencimento),
@@ -198,18 +200,16 @@ export function useFinancialData() {
   const showsQ = useQuery({
     queryKey: key('shows'), enabled,
     queryFn: async () => {
-      const { data, error } = await supabase.from('shows').select('*').eq('user_id', userId ?? '').order('date', { ascending: true });
-      if (error) throw error;
-      return (data ?? []).map(toShow);
+      const data = await readAllRows((from, to) => supabase.from('shows').select('*').eq('user_id', userId ?? '').order('date', { ascending: true }).order('id').range(from, to));
+      return data.map(toShow);
     },
   });
 
   const musiciansQ = useQuery({
     queryKey: key('show_musicians'), enabled,
     queryFn: async (): Promise<ShowMusician[]> => {
-      const { data, error } = await supabase.from('show_musicians').select('*').eq('user_id', userId ?? '').order('created_at');
-      if (error) throw error;
-      return (data ?? []).map((r) => ({ id: r.id, showId: r.show_id, name: r.name, instrument: r.instrument, cache: num(r.cache), paid: r.paid, paidDate: r.paid_date ?? undefined }));
+      const data = await readAllRows((from, to) => supabase.from('show_musicians').select('*').eq('user_id', userId ?? '').order('created_at').order('id').range(from, to));
+      return data.map((r) => ({ id: r.id, showId: r.show_id, name: r.name, instrument: r.instrument, cache: num(r.cache), paid: r.paid, paidDate: r.paid_date ?? undefined }));
     },
   });
 
@@ -272,27 +272,23 @@ export function useFinancialData() {
   const expensesQ = useQuery({
     queryKey: key('expenses'), enabled,
     queryFn: async () => {
-      const { data, error } = await supabase.from('expenses').select('*').eq('user_id', userId ?? '').order('data', { ascending: false });
-      if (error) throw error;
-      return data ?? [];
+      return readAllRows((from, to) => supabase.from('expenses').select('*').eq('user_id', userId ?? '').order('data', { ascending: false }).order('id').range(from, to));
     },
   });
 
   const fixedQ = useQuery({
     queryKey: key('fixed_expenses'), enabled,
     queryFn: async () => {
-      const { data, error } = await supabase.from('fixed_expenses').select('*').eq('user_id', userId ?? '').order('dia_vencimento');
-      if (error) throw error;
-      return (data ?? []).map(toFixedExpense);
+      const data = await readAllRows((from, to) => supabase.from('fixed_expenses').select('*').eq('user_id', userId ?? '').order('dia_vencimento').order('id').range(from, to));
+      return data.map(toFixedExpense);
     },
   });
 
   const incomesQ = useQuery({
     queryKey: key('incomes'), enabled,
     queryFn: async () => {
-      const { data, error } = await supabase.from('incomes').select('*').eq('user_id', userId ?? '').order('data', { ascending: false });
-      if (error) throw error;
-      return (data ?? []).map(toIncome);
+      const data = await readAllRows((from, to) => supabase.from('incomes').select('*').eq('user_id', userId ?? '').order('data', { ascending: false }).order('id').range(from, to));
+      return data.map(toIncome);
     },
   });
 
@@ -341,20 +337,18 @@ export function useFinancialData() {
     queryKey: key('piggy_banks'), enabled,
     queryFn: async () => {
       const [banks, txs] = await Promise.all([
-        supabase.from('piggy_banks').select('*').eq('user_id', userId ?? '').order('created_at'),
-        supabase.from('piggy_bank_transactions').select('*').eq('user_id', userId ?? '').order('data', { ascending: true }),
+        readAllRows((from, to) => supabase.from('piggy_banks').select('*').eq('user_id', userId ?? '').order('created_at').order('id').range(from, to)),
+        readAllRows((from, to) => supabase.from('piggy_bank_transactions').select('*').eq('user_id', userId ?? '').order('data', { ascending: true }).order('id').range(from, to)),
       ]);
-      if (banks.error) throw banks.error;
-      if (txs.error) throw txs.error;
-      return (banks.data ?? []).map((b: any): PiggyBank => ({
+      return banks.map((b): PiggyBank => ({
         id: b.id,
         nome: b.nome,
         valorAtual: num(b.valor_atual),
         objetivo: b.objetivo != null ? num(b.objetivo) : undefined,
         criadoEm: b.created_at,
-        historico: (txs.data ?? [])
-          .filter((t: any) => t.piggy_bank_id === b.id)
-          .map((t: any) => ({ id: t.id, tipo: t.tipo, valor: num(t.valor), data: t.data })),
+        historico: txs
+          .filter(t => t.piggy_bank_id === b.id)
+          .map(t => ({ id: t.id, tipo: t.tipo as 'deposito' | 'retirada', valor: num(t.valor), data: t.data })),
       }));
     },
   });
@@ -448,7 +442,7 @@ export function useFinancialData() {
       if (linked) {
         await req(supabase.from('events').update({ realizado }).eq('id', linked.id));
       }
-    }, 'shows', 'events', 'financial_goals');
+    }, 'shows', 'events', 'expenses', 'financial_goals');
 
   const duplicateShow = (id: string) => {
     const original = (showsQ.data ?? []).find((s) => s.id === id);
@@ -697,6 +691,8 @@ export function useFinancialData() {
     goalMovements: goalMovementsQ.data ?? [],
     generalExpenses: expensesRaw.map(toGeneralExpense) as GeneralExpense[],
     piggyBanks: piggyQ.data ?? [],
+    financialError: showsQ.error || expensesQ.error || fixedQ.error || incomesQ.error || goalMovementsQ.error || piggyQ.error,
+    isFinancialLoading: showsQ.isLoading || expensesQ.isLoading || fixedQ.isLoading || incomesQ.isLoading || goalMovementsQ.isLoading || piggyQ.isLoading,
     isLoading:
       showsQ.isLoading || expensesQ.isLoading || incomesQ.isLoading || eventsQ.isLoading,
 

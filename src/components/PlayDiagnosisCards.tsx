@@ -9,8 +9,8 @@ const tones = {
 const titles = { neutral: 'Seu momento no caixa', success: 'Fechou Bonito', warning: 'Olho Aberto', danger: 'Acorda pro Corre' };
 
 // Diagnóstico único e discreto: apenas a análise da margem real, sem ofertas ou links de venda.
-export default function PlayDiagnosisCards({ monthly, hidden }: {
-  monthly: ReturnType<typeof calculateMonthlyFinancials>; hidden: boolean;
+export default function PlayDiagnosisCards({ monthly, hidden, periodLabel }: {
+  monthly: ReturnType<typeof calculateMonthlyFinancials>; hidden: boolean; periodLabel?: string;
 }) {
   const band = hidden ? 'neutral' : marginBand(monthly.faturamentoBruto, monthly.dre.margemFinal);
   return <section aria-labelledby="play-diagnosis-title">
@@ -18,7 +18,7 @@ export default function PlayDiagnosisCards({ monthly, hidden }: {
       {hidden ? <EyeOff className="h-5 w-5 shrink-0 mt-0.5" /> : <CircleDollarSign className="h-5 w-5 shrink-0 mt-0.5" />}
       <div className="min-w-0">
         <h2 id="play-diagnosis-title" className="text-sm font-medium">{hidden ? 'Valores ocultos' : titles[band]}</h2>
-        {!hidden && <p className="text-sm leading-relaxed text-muted-foreground mt-1">{diagnosisSummary(monthly)}</p>}
+        {!hidden && <p className="text-sm leading-relaxed text-muted-foreground mt-1">{periodLabel ? diagnosisSummary(monthly).replace('no mês', 'no período').replace('este mês', 'neste período') : diagnosisSummary(monthly)}</p>}
       </div>
     </article>
   </section>;

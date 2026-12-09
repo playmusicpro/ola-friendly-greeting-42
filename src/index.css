@@ -955,6 +955,46 @@ All colors MUST be HSL.
   .finance-page {
     padding-bottom: 24px;
   }
+  .finance-period-control {
+    padding: 18px;
+    border-radius: 8px;
+    border: 1px solid hsl(var(--gold) / 0.3);
+    background: hsl(var(--card) / 0.78);
+    backdrop-filter: blur(12px);
+  }
+  .finance-period-button {
+    border: 1px solid hsl(var(--foreground) / 0.1);
+    border-radius: 8px;
+    color: hsl(var(--muted-foreground));
+  }
+  .finance-period-button[aria-pressed="true"] {
+    color: hsl(var(--gold));
+    background: hsl(var(--gold) / 0.12);
+    border-color: hsl(var(--gold) / 0.55);
+    box-shadow: 0 0 12px hsl(var(--gold) / 0.1);
+  }
+  .finance-period-metric {
+    border-radius: 8px;
+    background: hsl(var(--card) / 0.72);
+    border: 1px solid hsl(var(--foreground) / 0.08);
+  }
+  .finance-period-overview .dashboard-chart-section {
+    padding: 0;
+  }
+  .finance-period-overview .dashboard-chart-section > div:nth-last-child(1) {
+    padding-top: 24px;
+  }
+  .finance-period-overview .chart-legend {
+    grid-template-columns: 1fr;
+    max-width: 36rem;
+  }
+  .financial-chart-tooltip {
+    max-width: min(280px, 80vw);
+    overflow-wrap: anywhere;
+  }
+  .panorama-page {
+    padding-bottom: calc(24px + env(safe-area-inset-bottom));
+  }
   .finance-summary-section {
     width: 100%;
     margin-inline: auto;

@@ -30,7 +30,7 @@ describe('Despesas fixas: exclusão e status independentes', () => {
       const query = {
         select: () => query,
         eq: (field: string, value: unknown) => { filters[field] = value; return query; },
-        order: () => query, gte: () => query, is: () => query, limit: () => query,
+        order: () => query, gte: () => query, is: () => query, limit: () => query, range: () => query,
         maybeSingle: () => { single = true; return query; },
         single: () => { single = true; return query; },
         delete: () => { operation = 'delete'; return query; },
