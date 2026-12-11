@@ -8,6 +8,7 @@ export const builtinExpenseOptions = [
   { value: 'alimentacao', label: 'Alimentação' },
   { value: 'transporte', label: 'Transporte' },
   { value: 'manutencao', label: 'Manutenção' },
+  { value: 'prolabore', label: 'Pró-labore' },
   { value: 'outros', label: 'Outros' },
 ] as const;
 
@@ -30,4 +31,13 @@ export function validateCategoryName(name: string, existing: CustomExpenseCatego
   if (builtinExpenseOptions.some(o => normalizeCategoryName(o.label) === key || o.value === key)) return 'Essa categoria já existe.';
   if (existing.some(c => normalizeCategoryName(c.name) === key)) return 'Essa categoria já existe.';
   return null;
+}
+
+/** Pró-labore é a categoria nativa (ou personalizada com o mesmo nome) das retiradas do músico para si. */
+export const isProLaboreCategory = (categoria: string) => ['prolabore', 'pro-labore', 'pro labore'].includes(normalizeCategoryName(categoria ?? ''));
+
+/** Soma automática do pró-labore no intervalo, a partir das despesas lançadas nessa categoria. */
+export function calculateProLabore(expenses: { categoria: string; valor: number; data: string }[], start: string, end: string) {
+  const rows = expenses.filter(e => isProLaboreCategory(e.categoria) && e.data >= start && e.data <= end);
+  return { total: rows.reduce((sum, e) => sum + (Number(e.valor) || 0), 0), count: rows.length };
 }

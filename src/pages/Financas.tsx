@@ -1,3 +1,4 @@
+import { calculateProLabore, isProLaboreCategory } from '@/lib/expenseCategories';
 import { PiggyBank, Home as HomeIcon, TrendingDown, TrendingUp, AlertTriangle, Plus, Trash2, ArrowUp, ArrowDown, Edit, Pencil } from "lucide-react";
 import { FixedExpenseForm } from '@/components/FixedExpenseForm';
 import type { FixedExpense, GeneralExpense, Show, ShowMusician } from '@/types';
@@ -32,7 +33,7 @@ const Financas = () => {
   const { toast } = useToast();
   const {
     shows, showMusicians, setMusicianPaid, deleteShowMusician, setShowSettled, expenses, fixedExpenses, incomes, saveFixedExpense, updateShow,
-    generalExpenses, piggyBanks, goalMovements, deleteFixedExpense, setFixedExpenseActive, financialError, isFinancialLoading,
+    generalExpenses, piggyBanks, goalMovements, deleteFixedExpense, setFixedExpenseActive, financialErrors, isFinancialLoading,
     addGeneralExpense, updateGeneralExpense, deleteGeneralExpense,
     addPiggyBank, addToPiggyBank, withdrawFromPiggyBank, deletePiggyBank,
   } = useFinancialData();
@@ -125,7 +126,9 @@ const Financas = () => {
         </h1>
       </div>
 
-      {financialError ? <p role="alert" className="text-destructive">Não foi possível carregar todos os dados financeiros. Tente novamente.</p> : isFinancialLoading ? <p role="status" className="text-muted-foreground">Carregando dados financeiros…</p> : <FinancePeriodOverview input={financialInput} totals={monthly} period={period} onPeriodChange={setPeriod} />}
+      {financialErrors.length > 0 && <p role="alert" className="text-sm text-destructive">Alguns dados não carregaram ({financialErrors.join(', ')}). O restante já está atualizado.</p>}
+    {isFinancialLoading ? <p role="status" className="text-muted-foreground">Carregando dados financeiros…</p> : <FinancePeriodOverview input={financialInput} totals={monthly} period={period} onPeriodChange={setPeriod} />}
+      {(() => { const pl = calculateProLabore(generalExpenses, monthly.start, monthly.end); return <section aria-label="Pró-labore" className="dashboard-block p-4"><div className="flex items-center justify-between gap-3"><div><h2 className="text-base font-semibold">Pró-labore</h2><p className="text-xs text-muted-foreground">Calculado automaticamente pelas despesas na categoria Pró-labore · {periodLabel}</p></div><p className="text-2xl font-bold text-gold">{formatCurrency(pl.total)}</p></div><p className="mt-2 text-sm text-muted-foreground">{pl.count ? `Você retirou ${formatCurrency(pl.total)} para si em ${pl.count} ${pl.count === 1 ? 'lançamento' : 'lançamentos'}.` : 'Nenhuma retirada no período. Lance um gasto na categoria Pró-labore para registrar.'}</p></section>; })()}
       <section className="space-y-6" aria-label="Gestão financeira">
         <div><h2 className="text-lg font-semibold">Lançamentos e Pagamentos</h2><p className="text-xs text-muted-foreground">{periodLabel}</p></div>
 
@@ -283,14 +286,14 @@ const Financas = () => {
                         <p className="text-xs text-muted-foreground mt-1">Objetivo: {formatCurrency(pb.objetivo)} • {formatPercentage((pb.valorAtual / pb.objetivo) * 100)}</p>
                       </div>
                     )}
-                    <div className="flex gap-2">
+                    {isProLaboreCategory(pb.nome) ? <p className="text-xs text-muted-foreground">Pró-labore é calculado pelas despesas da categoria Pró-labore; depósitos e retiradas manuais ficam bloqueados.</p> : <div className="flex gap-2">
                       <Button size="sm" className="gap-1" onClick={() => { setTransactionPiggyId(pb.id); setTransactionType('deposito'); }}>
                         <ArrowUp className="h-3 w-3" /> Depositar
                       </Button>
                       <Button size="sm" variant="outline" className="gap-1" onClick={() => { setTransactionPiggyId(pb.id); setTransactionType('retirada'); }}>
                         <ArrowDown className="h-3 w-3" /> Retirar
                       </Button>
-                    </div>
+                    </div>}
                     {pb.historico.length > 0 && (
                       <div className="mt-4 pt-4 border-t border-border space-y-2">
                         {pb.historico.slice(-3).map(h => (

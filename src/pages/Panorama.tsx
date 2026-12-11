@@ -16,7 +16,7 @@ import { PRIVATE_CURRENCY } from '@/lib/dashboardFinancialCharts';
 export default function Panorama() {
   const navigate = useNavigate();
   const [hidden, setHidden] = useState(false);
-  const { shows, expenses, fixedExpenses, incomes, generalExpenses, piggyBanks, goalMovements, project, events, financialError, isFinancialLoading } = useFinancialData();
+  const { shows, expenses, fixedExpenses, incomes, generalExpenses, piggyBanks, goalMovements, project, events, financialErrors, isFinancialLoading } = useFinancialData();
   const { categories: customCategories } = useExpenseCategories();
   const { songs, setlists } = useRepertoire();
   const { period, setPeriod } = useFinancePeriod();
@@ -28,7 +28,8 @@ export default function Panorama() {
   return <div className="panorama-page mx-auto max-w-5xl space-y-6">
     <header className="flex items-center gap-3"><Button variant="ghost" size="icon" aria-label="Voltar ao Painel" onClick={() => navigate('/')}><ArrowLeft className="h-5 w-5" /></Button><div className="min-w-0"><h1 className="text-2xl font-semibold">Panorama Visual</h1><p className="text-sm text-muted-foreground">Analytics</p></div><Button className="ml-auto shrink-0 text-gold" variant="outline" size="icon" onClick={() => setHidden(value => !value)} aria-pressed={hidden} aria-label={hidden ? 'Mostrar valores' : 'Ocultar valores'} title={hidden ? 'Mostrar valores' : 'Ocultar valores'}>{hidden ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}</Button></header>
 
-    {financialError ? <p role="alert" className="text-destructive">Não foi possível carregar todos os dados financeiros. Tente novamente.</p> : isFinancialLoading ? <p role="status" className="text-muted-foreground">Carregando dados financeiros…</p> : <>
+    {financialErrors.length > 0 && <p role="alert" className="text-sm text-destructive">Alguns dados não carregaram ({financialErrors.join(', ')}). O restante já está atualizado.</p>}
+    {isFinancialLoading ? <p role="status" className="text-muted-foreground">Carregando dados financeiros…</p> : <>
     <FinancePeriodOverview input={financialInput} totals={monthly} period={period} onPeriodChange={setPeriod} hidden={hidden} />
     {!hidden && <section aria-label="Tendências do período" className="grid grid-cols-1 gap-3 sm:grid-cols-2"><div className="dashboard-block min-w-0 p-4"><h2 className="text-xs text-muted-foreground">Receitas · {financePeriodLabels[period]}</h2><DashboardTrend values={trends.map(point => point.receitas)} label="Tendência das receitas realizadas no período" tone="gold" /></div><div className="dashboard-block min-w-0 p-4"><h2 className="text-xs text-muted-foreground">Resultado · {financePeriodLabels[period]}</h2><DashboardTrend values={trends.map(point => point.receitas - point.despesas)} label="Tendência dos resultados no período" tone="blue" /></div></section>}
 

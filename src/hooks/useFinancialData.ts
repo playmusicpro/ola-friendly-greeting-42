@@ -691,8 +691,10 @@ export function useFinancialData() {
     goalMovements: goalMovementsQ.data ?? [],
     generalExpenses: expensesRaw.map(toGeneralExpense) as GeneralExpense[],
     piggyBanks: piggyQ.data ?? [],
-    financialError: showsQ.error || expensesQ.error || fixedQ.error || incomesQ.error || goalMovementsQ.error || piggyQ.error,
-    isFinancialLoading: showsQ.isLoading || expensesQ.isLoading || fixedQ.isLoading || incomesQ.isLoading || goalMovementsQ.isLoading || piggyQ.isLoading,
+    // Each source fails on its own: the overview renders with whatever loaded and lists only the missing parts.
+    financialErrors: ([['shows', showsQ], ['despesas', expensesQ], ['despesas fixas', fixedQ], ['receitas', incomesQ], ['metas', goalMovementsQ], ['cofrinhos', piggyQ]] as const).filter(([, q]) => q.error).map(([name]) => name as string),
+    financialError: null,
+    isFinancialLoading: (showsQ.isLoading && !showsQ.error) || (expensesQ.isLoading && !expensesQ.error),
     isLoading:
       showsQ.isLoading || expensesQ.isLoading || incomesQ.isLoading || eventsQ.isLoading,
 
