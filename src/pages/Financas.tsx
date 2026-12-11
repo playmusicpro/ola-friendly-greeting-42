@@ -33,7 +33,7 @@ const Financas = () => {
   const { toast } = useToast();
   const {
     shows, showMusicians, setMusicianPaid, deleteShowMusician, setShowSettled, expenses, fixedExpenses, incomes, saveFixedExpense, updateShow,
-    generalExpenses, piggyBanks, goalMovements, deleteFixedExpense, setFixedExpenseActive, financialErrors, isFinancialLoading,
+    generalExpenses, piggyBanks, goalMovements, deleteFixedExpense, setFixedExpenseActive, financialErrors = [], isFinancialLoading,
     addGeneralExpense, updateGeneralExpense, deleteGeneralExpense,
     addPiggyBank, addToPiggyBank, withdrawFromPiggyBank, deletePiggyBank,
   } = useFinancialData();
