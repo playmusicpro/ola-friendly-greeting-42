@@ -15,6 +15,7 @@ const input = {
     { id: 'personal-cost', descricao: 'Mercado', categoria: 'Mercado', valor: 250, data: '2026-12-11', criadoEm: '', financialContext: 'personal' as const },
   ],
   fixedExpenses: [], goalMovements: [], piggyBanks: [],
+  customCategories: [{ id: 'market', name: 'Mercado', color: '#3B82F6' }],
   incomes: [
     { id: 'pf-bridge', description: 'Pró-labore', amount: 400, date: '2026-12-11', source: 'other' as const, financialContext: 'personal' as const, internalTransfer: true },
     { id: 'pf-other', description: 'Reembolso', amount: 50, date: '2026-12-12', source: 'other' as const, financialContext: 'personal' as const },

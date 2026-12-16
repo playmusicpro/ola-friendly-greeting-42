@@ -27,10 +27,12 @@ import FinancialAccountSwitcher from '@/components/FinancialAccountSwitcher';
 import { useFinancialAccount } from '@/contexts/FinancialAccountContext';
 import { financialInputForAccount, isProLaboreIncome } from '@/lib/financialAccount';
 import { calculateFinancialPeriod } from '@/lib/financialPeriod';
+import { useExpenseCategories } from '@/hooks/useExpenseCategories';
 
 export default function Dashboard() {
   const navigate = useNavigate();
   const { account } = useFinancialAccount();
+  const { categories: customCategories } = useExpenseCategories();
   const { profile } = useProfile();
   const displayName = profile?.name?.trim() || 'Músico';
   const { nextShow, shows, expenses, fixedExpenses, incomes, piggyBanks, goalMovements, addShow, updateShow, duplicateShow, addGeneralExpense, generalExpenses } = useFinancialData();
@@ -52,7 +54,7 @@ export default function Dashboard() {
   const money = (value: number) => hidden ? PRIVATE_CURRENCY : formatCurrency(value);
   const { showOnboarding, setShowOnboarding, completeOnboarding } = useOnboarding();
   useShowNotifications(shows);
-  const accountInput = financialInputForAccount({ shows, expenses, fixedExpenses, incomes, generalExpenses: generalExpenses ?? [], goalMovements, piggyBanks }, account);
+  const accountInput = financialInputForAccount({ shows, expenses, fixedExpenses, incomes, generalExpenses: generalExpenses ?? [], goalMovements, piggyBanks, customCategories }, account);
   const careerMonthly = calculateMonthlyFinancials(accountInput.shows, accountInput.expenses, accountInput.fixedExpenses, accountInput.incomes, new Date(), { goalMovements: accountInput.goalMovements, piggyBanks: accountInput.piggyBanks });
   const accountMonthly = calculateFinancialPeriod(accountInput, 'month');
   const monthly = account === 'career' ? careerMonthly : accountMonthly;

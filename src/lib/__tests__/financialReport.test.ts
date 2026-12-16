@@ -45,7 +45,13 @@ describe('Relatório financeiro', () => {
   });
   it('gera Carreira nas duas primeiras páginas e PF na terceira', async () => {
     const report = buildFinancialReport({ shows: [], expenses: [], fixedExpenses: [], incomes: [], generalExpenses: [] }, reportPeriod('month', { ym: '2026-01' }));
-    const pdf = await PDFDocument.load(await generateFinancialReportPdf(report, 'Ana').arrayBuffer());
+    const bytes = await new Promise<ArrayBuffer>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as ArrayBuffer);
+      reader.onerror = () => reject(reader.error);
+      reader.readAsArrayBuffer(generateFinancialReportPdf(report, 'Ana'));
+    });
+    const pdf = await PDFDocument.load(bytes);
     expect(pdf.getPageCount()).toBe(3);
   });
 });

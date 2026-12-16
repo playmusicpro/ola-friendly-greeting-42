@@ -21,6 +21,7 @@ vi.mock('@/hooks/useFinancialData', () => ({
 }));
 vi.mock('@/hooks/useShowNotifications', () => ({ useShowNotifications: () => {} }));
 vi.mock('@/hooks/useOnboarding', () => ({ useOnboarding: () => ({ showOnboarding: false, setShowOnboarding: vi.fn(), completeOnboarding: vi.fn() }) }));
+vi.mock('@/hooks/useExpenseCategories', () => ({ useExpenseCategories: () => ({ categories: [] }) }));
 vi.mock('@/components/ProfileAvatar', () => ({ default: () => null }));
 vi.mock('@/components/Onboarding', () => ({ default: () => null }));
 vi.mock('@/components/FounderVipDialog', () => ({ default: () => null }));

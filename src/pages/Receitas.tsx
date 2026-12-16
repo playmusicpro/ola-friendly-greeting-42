@@ -215,8 +215,8 @@ const Receitas = () => {
                       <Button
                         variant="ghost"
                         size="icon"
-                        disabled={!!income.importBatchId}
-                        title={income.importBatchId ? 'Use o desfazimento do lote em Finanças' : 'Editar receita'}
+                        disabled={!!income.importBatchId || !!income.internalTransfer}
+                        title={income.importBatchId ? 'Use o desfazimento do lote em Finanças' : income.internalTransfer ? 'Gerencie pela despesa de Pró-labore na Carreira' : 'Editar receita'}
                         onClick={() => handleEditClick(income)}
                         className="hover:bg-success/10 hover:text-success"
                       >
@@ -225,8 +225,8 @@ const Receitas = () => {
                       <Button
                         variant="ghost"
                         size="icon"
-                        disabled={!!income.importBatchId}
-                        title={income.importBatchId ? 'Use o desfazimento do lote em Finanças' : 'Excluir receita'}
+                        disabled={!!income.importBatchId || !!income.internalTransfer}
+                        title={income.importBatchId ? 'Use o desfazimento do lote em Finanças' : income.internalTransfer ? 'Gerencie pela despesa de Pró-labore na Carreira' : 'Excluir receita'}
                         onClick={() => setIncomeToDelete(income.id)}
                         className="hover:bg-destructive/10 hover:text-destructive"
                       >

@@ -7,6 +7,7 @@ vi.mock('@/hooks/useProfile', () => ({ useProfile: () => ({ profile: { name: 'An
 vi.mock('@/hooks/useFinancialData', () => ({ useFinancialData: () => ({ shows: [], expenses: [], fixedExpenses: [], incomes: [], piggyBanks: [], goalMovements: [], addGeneralExpense: mocks.addExpense }) }));
 vi.mock('@/hooks/useShowNotifications', () => ({ useShowNotifications: () => {} }));
 vi.mock('@/hooks/useOnboarding', () => ({ useOnboarding: () => ({ showOnboarding: false }) }));
+vi.mock('@/hooks/useExpenseCategories', () => ({ useExpenseCategories: () => ({ categories: [] }) }));
 vi.mock('@/components/ProfileAvatar', () => ({ default: () => null }));
 vi.mock('@/components/Onboarding', () => ({ default: () => null }));
 vi.mock('@/components/FounderVipDialog', () => ({ default: () => null }));
@@ -21,4 +22,5 @@ describe('Novos atalhos do painel', () => {
   it('abre diretamente o Gerador de Flyer', () => { render(<Dashboard />); fireEvent.click(screen.getByRole('button', { name: 'Abrir Gerador de Flyer' })); expect(mocks.navigate).toHaveBeenCalledWith('/flyer'); });
   it('abre o Gerador de Contratos', () => { render(<Dashboard />); fireEvent.click(screen.getByRole('button', { name: 'Abrir Gerador de Contratos' })); expect(mocks.navigate).toHaveBeenCalledWith('/contratos'); });
   it('mantém lançamento de gasto pelo atalho', () => { render(<Dashboard />); fireEvent.click(screen.getByRole('button', { name: 'Adicionar Gasto' })); fireEvent.click(screen.getByRole('button', { name: 'Salvar gasto de teste' })); expect(mocks.addExpense).toHaveBeenCalledWith({ descricao: 'Transporte', valor: 50, categoria: 'transporte', data: '2026-12-01', financialContext: 'career' }); });
+  it('lança o gasto rápido em PF quando essa é a conta global', () => { mocks.account = 'personal'; render(<Dashboard />); fireEvent.click(screen.getByRole('button', { name: 'Adicionar Gasto' })); fireEvent.click(screen.getByRole('button', { name: 'Salvar gasto de teste' })); expect(mocks.addExpense).toHaveBeenCalledWith({ descricao: 'Transporte', valor: 50, categoria: 'transporte', data: '2026-12-01', financialContext: 'personal' }); });
 });

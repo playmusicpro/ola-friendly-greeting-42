@@ -11,19 +11,22 @@ import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import CollapsibleSection from '@/components/CollapsibleSection';
+import { useFinancialAccount } from '@/contexts/FinancialAccountContext';
 
 const EXPENSE_LABELS: Record<string, string> = { combustivel: 'Combustível', roupas: 'Visual e cuidados pessoais', equipamentos: 'Equipamentos', alimentacao: 'Alimentação', transporte: 'Transporte', manutencao: 'Manutenção', musicos: 'Músicos', outros: 'Outros' };
 
 export default function DashboardOperations({ hidden = false, goalOnly = false, afterEvents }: { hidden?: boolean; goalOnly?: boolean; afterEvents?: ReactNode }) {
   const navigate = useNavigate();
+  const { account } = useFinancialAccount();
   const { shows, expenses, fixedExpenses, incomes, events, goals, generalExpenses, piggyBanks, goalMovements } = useFinancialData();
+  const recentExpenses = generalExpenses.filter(expense => (expense.financialContext ?? 'career') === account);
   const now = new Date();
   const money = (value: number) => hidden ? PRIVATE_CURRENCY : formatCurrency(value);
   const monthly = calculateMonthlyFinancials(shows, expenses, fixedExpenses, incomes, now, { goalMovements, piggyBanks });
-  const alerts = generateAlerts(shows, monthly.dre);
+  const alerts = account === 'career' ? generateAlerts(shows, monthly.dre) : [];
   const upcomingEvents = events.filter(event => !event.realizado && new Date(`${event.date}T${event.startTime}`) > now)
     .sort((a, b) => `${a.date}T${a.startTime}`.localeCompare(`${b.date}T${b.startTime}`)).slice(0, 3);
-  const activeGoal = goals.at(-1);
+  const activeGoal = account === 'career' ? goals.at(-1) : undefined;
   const activeProgress = activeGoal ? calculateGoalProgress(activeGoal, shows, incomes, now) : null;
 
   if (goalOnly) return activeGoal && activeProgress ? <CollapsibleSection
@@ -46,15 +49,15 @@ export default function DashboardOperations({ hidden = false, goalOnly = false, 
     </section>
     {afterEvents}
     <CollapsibleSection
-      title="Gastos Recentes"
+      title={account === 'career' ? 'Gastos Recentes' : 'Gastos Pessoais Recentes'}
       icon={Receipt}
-      summary={`${generalExpenses.length} gasto(s) registrado(s)`}
+      summary={`${recentExpenses.length} gasto(s) registrado(s)`}
       actions={<Button size="icon" variant="ghost" aria-label="Ver todos os gastos" onClick={() => navigate('/financas')}><ArrowUpRight className="h-5 w-5" /></Button>}
     >
-      {generalExpenses.length === 0 && <p className="text-sm text-muted-foreground">Nenhum gasto registrado ainda. Use o atalho “Gasto” para lançar o primeiro.</p>}
-      <ul className="divide-y divide-border">{generalExpenses.slice(0, 5).map(expense => <li key={expense.id} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"><div className="min-w-0"><p className="font-medium break-words">{expense.descricao}</p><p className="text-xs text-muted-foreground">{formatDateBR(expense.data)} · {EXPENSE_LABELS[expense.categoria] ?? expense.categoria}</p></div><span className="text-destructive font-semibold tabular-nums">{hidden ? PRIVATE_CURRENCY : `-${money(expense.valor)}`}</span></li>)}</ul>
+      {recentExpenses.length === 0 && <p className="text-sm text-muted-foreground">Nenhum gasto registrado ainda. Use o atalho “Gasto” para lançar o primeiro.</p>}
+      <ul className="divide-y divide-border">{recentExpenses.slice(0, 5).map(expense => <li key={expense.id} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"><div className="min-w-0"><p className="font-medium break-words">{expense.descricao}</p><p className="text-xs text-muted-foreground">{formatDateBR(expense.data)} · {EXPENSE_LABELS[expense.categoria] ?? expense.categoria}</p></div><span className="text-destructive font-semibold tabular-nums">{hidden ? PRIVATE_CURRENCY : `-${money(expense.valor)}`}</span></li>)}</ul>
     </CollapsibleSection>
-    <CollapsibleSection
+    {account === 'career' && <CollapsibleSection
       title="Seus Cofrinhos"
       icon={PiggyBank}
       summary={`${piggyBanks.length} cofrinho(s) cadastrado(s)`}
@@ -62,6 +65,6 @@ export default function DashboardOperations({ hidden = false, goalOnly = false, 
     >
       {piggyBanks.length === 0 && <p className="text-sm text-muted-foreground">Nenhum cofrinho criado. Acesse Finanças para começar a guardar.</p>}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">{piggyBanks.map(bank => <Card key={bank.id} className="dashboard-block p-0"><CardContent className="p-5 space-y-3"><div className="flex justify-between gap-3"><h3 className="font-semibold break-words min-w-0">{bank.nome}</h3><PiggyBank className="h-5 w-5 shrink-0 text-gold" /></div><p className="dashboard-financial-value font-semibold text-gold">{money(bank.valorAtual)}</p>{bank.objetivo && bank.objetivo > 0 && <><Progress value={hidden ? 0 : bank.valorAtual / bank.objetivo * 100} className="h-2" /><p className="text-xs text-muted-foreground">Objetivo: {money(bank.objetivo)}</p></>}</CardContent></Card>)}</div>
-    </CollapsibleSection>
+    </CollapsibleSection>}
   </>;
 }

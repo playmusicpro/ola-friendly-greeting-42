@@ -23,6 +23,7 @@
 - Calendar styling passes agenda-* names via the Calendar classNames prop (react-day-picker applies values, not keys, as DOM classes); agenda day cells, month arrows and upcoming rows are excluded from the global neon button rule.
 - Paywall: SubscriptionGate shows only menu-less /planos unless profiles.status='active' or admin; ?concluido=1 polls for webhook confirmation.
 - Legal profiles and document PDFs are owner-only and separate from analytics; one editor snapshots show data without cash mutations, with manual Gov.br signing and file-share/download fallback.
-- Custom expense categories (expense_categories, owner RLS) get own slice/color; Relatório is a memoized 2-page jsPDF.
+- Custom expense categories (expense_categories, owner RLS) get own slice/color; the consolidated jsPDF keeps Career on the first two pages and the Personal (PF) executive summary on the third.
+- The global FinancialAccountProvider persists Career/PF per user; quick entries use that context, PF never enters show margins, and manual Pró-labore stays synchronized through the database transfer pair.
 - Payments: Mercado Pago Checkout Pro (gateway); no coupons; fixed server-side prices; monthly/yearly one-off; webhook + return page share idempotent confirmPayment; periods via profiles.plan_expires_at; handle_new_user claims guest emails. Why: browser never prices or confirms.
 - PWA is manifest-only; no service worker (avoids stale previews).
