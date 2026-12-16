@@ -247,9 +247,16 @@ export type Database = {
           created_at: string
           data: string
           descricao: string
+          external_id: string | null
+          financial_context: string
           id: string
+          import_batch_id: string | null
+          import_fingerprint: string | null
+          import_item_id: string | null
+          internal_transfer: boolean
           origin: string | null
           show_id: string | null
+          transfer_pair_id: string | null
           updated_at: string
           user_id: string
           valor: number
@@ -260,9 +267,16 @@ export type Database = {
           created_at?: string
           data?: string
           descricao: string
+          external_id?: string | null
+          financial_context?: string
           id?: string
+          import_batch_id?: string | null
+          import_fingerprint?: string | null
+          import_item_id?: string | null
+          internal_transfer?: boolean
           origin?: string | null
           show_id?: string | null
+          transfer_pair_id?: string | null
           updated_at?: string
           user_id: string
           valor?: number
@@ -272,14 +286,35 @@ export type Database = {
           created_at?: string
           data?: string
           descricao?: string
+          external_id?: string | null
+          financial_context?: string
           id?: string
+          import_batch_id?: string | null
+          import_fingerprint?: string | null
+          import_item_id?: string | null
+          internal_transfer?: boolean
           origin?: string | null
           show_id?: string | null
+          transfer_pair_id?: string | null
           updated_at?: string
           user_id?: string
           valor?: number
         }
         Relationships: [
+          {
+            foreignKeyName: "expenses_import_batch_id_fkey"
+            columns: ["import_batch_id"]
+            isOneToOne: false
+            referencedRelation: "statement_import_batches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expenses_import_item_id_fkey"
+            columns: ["import_item_id"]
+            isOneToOne: false
+            referencedRelation: "statement_import_items"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "expenses_show_id_fkey"
             columns: ["show_id"]
@@ -408,8 +443,15 @@ export type Database = {
           created_at: string
           data: string
           descricao: string
+          external_id: string | null
+          financial_context: string
           id: string
+          import_batch_id: string | null
+          import_fingerprint: string | null
+          import_item_id: string | null
+          internal_transfer: boolean
           source: string
+          transfer_pair_id: string | null
           updated_at: string
           user_id: string
           valor: number
@@ -420,8 +462,15 @@ export type Database = {
           created_at?: string
           data?: string
           descricao: string
+          external_id?: string | null
+          financial_context?: string
           id?: string
+          import_batch_id?: string | null
+          import_fingerprint?: string | null
+          import_item_id?: string | null
+          internal_transfer?: boolean
           source?: string
+          transfer_pair_id?: string | null
           updated_at?: string
           user_id: string
           valor?: number
@@ -431,13 +480,35 @@ export type Database = {
           created_at?: string
           data?: string
           descricao?: string
+          external_id?: string | null
+          financial_context?: string
           id?: string
+          import_batch_id?: string | null
+          import_fingerprint?: string | null
+          import_item_id?: string | null
+          internal_transfer?: boolean
           source?: string
+          transfer_pair_id?: string | null
           updated_at?: string
           user_id?: string
           valor?: number
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "incomes_import_batch_id_fkey"
+            columns: ["import_batch_id"]
+            isOneToOne: false
+            referencedRelation: "statement_import_batches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "incomes_import_item_id_fkey"
+            columns: ["import_item_id"]
+            isOneToOne: false
+            referencedRelation: "statement_import_items"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       mp_payments: {
         Row: {
@@ -1194,6 +1265,179 @@ export type Database = {
         }
         Relationships: []
       }
+      statement_import_batches: {
+        Row: {
+          ai_status: string
+          confirmed_at: string | null
+          created_at: string
+          duplicate_count: number
+          error_message: string | null
+          file_format: string
+          file_name: string
+          file_sha256: string
+          financial_context: string
+          id: string
+          imported_count: number
+          linked_count: number
+          matched_count: number
+          own_account_identifier: string | null
+          period_end: string | null
+          period_start: string | null
+          selected_count: number
+          status: string
+          total_rows: number
+          undone_at: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          ai_status?: string
+          confirmed_at?: string | null
+          created_at?: string
+          duplicate_count?: number
+          error_message?: string | null
+          file_format: string
+          file_name: string
+          file_sha256: string
+          financial_context?: string
+          id?: string
+          imported_count?: number
+          linked_count?: number
+          matched_count?: number
+          own_account_identifier?: string | null
+          period_end?: string | null
+          period_start?: string | null
+          selected_count?: number
+          status?: string
+          total_rows?: number
+          undone_at?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          ai_status?: string
+          confirmed_at?: string | null
+          created_at?: string
+          duplicate_count?: number
+          error_message?: string | null
+          file_format?: string
+          file_name?: string
+          file_sha256?: string
+          financial_context?: string
+          id?: string
+          imported_count?: number
+          linked_count?: number
+          matched_count?: number
+          own_account_identifier?: string | null
+          period_end?: string | null
+          period_start?: string | null
+          selected_count?: number
+          status?: string
+          total_rows?: number
+          undone_at?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      statement_import_items: {
+        Row: {
+          amount: number
+          batch_id: string
+          created_at: string
+          description: string
+          direction: string
+          duplicate_of_item_id: string | null
+          external_id: string | null
+          fingerprint: string
+          id: string
+          imported_expense_id: string | null
+          imported_income_id: string | null
+          is_own_transfer: boolean
+          line_number: number
+          match_id: string | null
+          match_label: string | null
+          match_type: string | null
+          original_description: string
+          status: string
+          suggested_category: string
+          suggested_context: string
+          transaction_date: string
+          transfer_pair_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          batch_id: string
+          created_at?: string
+          description: string
+          direction: string
+          duplicate_of_item_id?: string | null
+          external_id?: string | null
+          fingerprint: string
+          id?: string
+          imported_expense_id?: string | null
+          imported_income_id?: string | null
+          is_own_transfer?: boolean
+          line_number: number
+          match_id?: string | null
+          match_label?: string | null
+          match_type?: string | null
+          original_description: string
+          status?: string
+          suggested_category?: string
+          suggested_context?: string
+          transaction_date: string
+          transfer_pair_id?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          batch_id?: string
+          created_at?: string
+          description?: string
+          direction?: string
+          duplicate_of_item_id?: string | null
+          external_id?: string | null
+          fingerprint?: string
+          id?: string
+          imported_expense_id?: string | null
+          imported_income_id?: string | null
+          is_own_transfer?: boolean
+          line_number?: number
+          match_id?: string | null
+          match_label?: string | null
+          match_type?: string | null
+          original_description?: string
+          status?: string
+          suggested_category?: string
+          suggested_context?: string
+          transaction_date?: string
+          transfer_pair_id?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "statement_import_items_batch_id_fkey"
+            columns: ["batch_id"]
+            isOneToOne: false
+            referencedRelation: "statement_import_batches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "statement_import_items_duplicate_of_item_id_fkey"
+            columns: ["duplicate_of_item_id"]
+            isOneToOne: false
+            referencedRelation: "statement_import_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       stripe_coupons: {
         Row: {
           active: boolean
@@ -1424,6 +1668,10 @@ export type Database = {
           user_id: string
         }[]
       }
+      confirm_statement_import: {
+        Args: { p_batch_id: string; p_items: Json; p_user_id: string }
+        Returns: Json
+      }
       delete_financial_goal: { Args: { p_goal_id: string }; Returns: undefined }
       has_role: {
         Args: {
@@ -1447,6 +1695,10 @@ export type Database = {
       }
       record_coupon_use: { Args: { p_code: string }; Returns: undefined }
       reset_user_data: { Args: { p_email: string }; Returns: undefined }
+      undo_statement_import: {
+        Args: { p_batch_id: string; p_user_id: string }
+        Returns: Json
+      }
     }
     Enums: {
       app_role: "owner" | "admin" | "user"
