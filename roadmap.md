@@ -28,3 +28,4 @@
 - [x] Intensificar magnificação do menu por mouse/toque e organizar Configurações em três abas, preservando dados e salvamento; 15 testes aprovados e visual conferido em 320/587/1280px com dados de teste. Verificação com conta real permanece indisponível.
 - [x] Unificar período de Finanças/Panorama, resumo, operação e gráficos reconciliados; preservar ferramentas e persistência.
 - [x] Validar regras de recebimento, reservas e filtros com testes e conferir layout mobile/desktop.
+- [ ] Implementar Importar Extrato seguro e auditável: CSV/OFX/TXT no servidor, conciliação, classificação, revisão editável, gravação por lote e desfazimento.
