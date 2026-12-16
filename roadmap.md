@@ -29,4 +29,4 @@
 - [x] Unificar período de Finanças/Panorama, resumo, operação e gráficos reconciliados; preservar ferramentas e persistência.
 - [x] Validar regras de recebimento, reservas e filtros com testes e conferir layout mobile/desktop.
 - [x] Implementar Importar Extrato seguro e auditável: CSV/OFX/TXT no servidor, conciliação, classificação, revisão editável, gravação por lote e desfazimento; 302 testes e fluxo visual simulado aprovados.
-- [ ] Criar seletor global persistente Carreira/Pessoal, adaptar lançamentos e visões financeiras e acrescentar resumo PF à última página do relatório, sem alterar a ponte de Pró-labore.
+- [x] Criar seletor global persistente Carreira/Pessoal, adaptar lançamentos e visões financeiras e acrescentar resumo PF à terceira página do relatório; ponte manual de Pró-labore sincronizada no banco, 309 testes e fluxos visuais aprovados.

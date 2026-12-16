@@ -20,14 +20,16 @@ export default function DashboardOperations({ hidden = false, goalOnly = false, 
   const { account } = useFinancialAccount();
   const { shows, expenses, fixedExpenses, incomes, events, goals, generalExpenses, piggyBanks, goalMovements } = useFinancialData();
   const recentExpenses = generalExpenses.filter(expense => (expense.financialContext ?? 'career') === account);
+  const contextExpenses = expenses.filter(expense => (expense.financialContext ?? 'career') === account);
+  const contextIncomes = incomes.filter(income => (income.financialContext ?? 'career') === account);
   const now = new Date();
   const money = (value: number) => hidden ? PRIVATE_CURRENCY : formatCurrency(value);
-  const monthly = calculateMonthlyFinancials(shows, expenses, fixedExpenses, incomes, now, { goalMovements, piggyBanks });
+  const monthly = calculateMonthlyFinancials(shows, contextExpenses, fixedExpenses, contextIncomes, now, { goalMovements, piggyBanks });
   const alerts = account === 'career' ? generateAlerts(shows, monthly.dre) : [];
   const upcomingEvents = events.filter(event => !event.realizado && new Date(`${event.date}T${event.startTime}`) > now)
     .sort((a, b) => `${a.date}T${a.startTime}`.localeCompare(`${b.date}T${b.startTime}`)).slice(0, 3);
   const activeGoal = account === 'career' ? goals.at(-1) : undefined;
-  const activeProgress = activeGoal ? calculateGoalProgress(activeGoal, shows, incomes, now) : null;
+  const activeProgress = activeGoal ? calculateGoalProgress(activeGoal, shows, contextIncomes, now) : null;
 
   if (goalOnly) return activeGoal && activeProgress ? <CollapsibleSection
       title="Meta Atual"
