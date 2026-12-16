@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
+import FinancialAccountSwitcher from "@/components/FinancialAccountSwitcher";
 
 const MobileHeader = () => {
   const navigate = useNavigate();
@@ -20,7 +21,7 @@ const MobileHeader = () => {
   };
 
   return (
-    <header className="app-topbar md:hidden">
+    <header className="app-topbar mobile-global-topbar md:hidden">
       <div className="flex w-full items-center justify-between">
         <h1 className="text-xl font-bold bg-gradient-to-r from-primary via-gold to-primary bg-clip-text text-transparent">
           Play Pro
@@ -66,6 +67,7 @@ const MobileHeader = () => {
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
+      <FinancialAccountSwitcher />
     </header>
   );
 };

@@ -54,7 +54,7 @@ export default function FinancialReportDialog({ open, onOpenChange, data, artist
     <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
       <DialogHeader>
         <DialogTitle>Relatório financeiro</DialogTitle>
-        <DialogDescription>Escolha o período, confira a prévia e baixe ou compartilhe o PDF.</DialogDescription>
+        <DialogDescription>Carreira nas páginas iniciais e resumo Pessoal (PF) na última página.</DialogDescription>
       </DialogHeader>
       <div className="space-y-4">
         <div className="space-y-4 rounded-xl border border-foreground/10 bg-card/50 p-4">
@@ -112,6 +112,13 @@ export default function FinancialReportDialog({ open, onOpenChange, data, artist
             <p className="mb-2 text-sm font-semibold">Diagnóstico</p>
             <ul className="space-y-1.5 text-sm leading-relaxed text-muted-foreground">{[...report.insights.attention.slice(0, 2), ...report.insights.habits.slice(0, 2)].map(t => <li key={t}>• {t}</li>)}</ul>
           </div>}
+          <section aria-label="Resumo executivo da conta pessoal" className="space-y-3 rounded-xl border border-gold/20 bg-card/50 p-4">
+            <div><p className="text-sm font-semibold text-gold">Resumo Pessoal (PF)</p><p className="mt-1 text-xs text-muted-foreground">Última página do PDF · não altera o lucro dos shows</p></div>
+            <dl className="grid grid-cols-2 gap-2">
+              {[['Saldo pessoal', report.personal.balance], ['Pró-labore recebido', report.personal.proLabore], ['Outras receitas PF', report.personal.otherIncome], ['Despesas pessoais', report.personal.totalExpenses]].map(([label, value]) => <div key={String(label)} className="rounded-lg border border-foreground/10 p-3"><dt className="text-[11px] text-muted-foreground">{label}</dt><dd className="mt-1 text-sm font-semibold tabular-nums">{formatCurrency(Number(value))}</dd></div>)}
+            </dl>
+            {report.personal.distribution.length > 0 && <ul className="space-y-1.5 text-xs">{report.personal.distribution.slice(0, 5).map(category => <li key={category.name} className="flex items-center justify-between gap-2"><span className="flex min-w-0 items-center gap-2"><i className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: category.color }} aria-hidden="true" /><span className="truncate">{category.name}</span></span><span className="shrink-0 tabular-nums">{pc(category.pct)} · {formatCurrency(category.value)}</span></li>)}</ul>}
+          </section>
         </section>
 
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">

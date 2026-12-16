@@ -52,7 +52,7 @@ All colors MUST be HSL.
 
     --radius: 0.75rem;
     --dock-layer: 40;
-    --app-topbar-height: calc(68px + env(safe-area-inset-top, 16px));
+    --app-topbar-height: calc(126px + env(safe-area-inset-top, 16px));
     --app-topbar-surface: hsl(var(--background) / 0.94);
     --menu-item-glow: 0 4px 18px hsl(var(--gold) / 0.2), inset 0 0 0 1px hsl(var(--gold) / 0.4);
     --card-action-border: hsl(var(--neon-violet) / 0.4);
@@ -794,7 +794,10 @@ All colors MUST be HSL.
     z-index: var(--dock-layer);
     height: var(--app-topbar-height);
     padding: calc(env(safe-area-inset-top, 16px) + 12px) 16px 12px;
-    align-items: center;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    gap: 7px;
     background: var(--app-topbar-surface);
     border-bottom: 1px solid hsl(var(--gold) / 0.14);
     backdrop-filter: blur(20px);
@@ -805,7 +808,71 @@ All colors MUST be HSL.
   }
   .dashboard-topbar {
     display: flex;
+  }
+  .dashboard-topbar-main {
+    display: flex;
+    align-items: center;
     gap: 12px;
+    min-width: 0;
+  }
+  .financial-account-switcher {
+    width: 100%;
+    min-width: 0;
+  }
+  .financial-account-label {
+    margin-bottom: 4px;
+    color: hsl(var(--muted-foreground));
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.09em;
+    line-height: 1;
+    text-transform: uppercase;
+  }
+  .financial-account-options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    padding: 3px;
+    border: 1px solid hsl(var(--gold) / 0.18);
+    border-radius: 8px;
+    background: hsl(var(--card) / 0.72);
+  }
+  .financial-account-option {
+    display: flex;
+    min-width: 0;
+    min-height: 32px;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 5px 7px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    color: hsl(var(--muted-foreground));
+    background: transparent;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.2;
+    transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease;
+  }
+  .financial-account-option span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .financial-account-option[aria-pressed="true"] {
+    color: hsl(var(--gold));
+    border-color: hsl(var(--gold) / 0.38);
+    background: hsl(var(--gold) / 0.12);
+  }
+  .financial-account-option:focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+  .financial-account-switcher-sidebar .financial-account-option {
+    padding-inline: 4px;
+    font-size: 10px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .financial-account-option { transition: none; }
   }
   .mobile-menu-panel[data-state] {
     display: flex;
@@ -1481,8 +1548,8 @@ body,
 
 /* Contorno brilhante com efeito Neon apenas nos botões de ação dos cartões.
    As células do calendário, as setas de mês e os títulos clicáveis da Agenda ficam de fora. */
-[class*="card"] button:not(.agenda-day-button):not(.agenda-nav-button):not(.agenda-upcoming-trigger):not(.collapsible-block-trigger):not(.settings-save),
-main button:not(nav button):not(.agenda-day-button):not(.agenda-nav-button):not(.agenda-upcoming-trigger):not(.collapsible-block-trigger):not(.settings-save):not(.settings-tabs button) {
+[class*="card"] button:not(.agenda-day-button):not(.agenda-nav-button):not(.agenda-upcoming-trigger):not(.collapsible-block-trigger):not(.settings-save):not(.financial-account-option),
+main button:not(nav button):not(.agenda-day-button):not(.agenda-nav-button):not(.agenda-upcoming-trigger):not(.collapsible-block-trigger):not(.settings-save):not(.settings-tabs button):not(.financial-account-option) {
   border: 1px solid rgba(168, 85, 247, 0.5) !important;
   box-shadow:
     0 0 12px rgba(168, 85, 247, 0.35),

@@ -3,6 +3,8 @@ import { buildFinancialReport, reportPeriod, periodMonths } from '@/lib/financia
 import { autoCategoryColor, customCategoryPalette, validateCategoryName } from '@/lib/expenseCategories';
 import { categoryDistribution } from '@/lib/dashboardFinancialCharts';
 import type { Show } from '@/types';
+import { generateFinancialReportPdf } from '@/lib/financialReportPdf';
+import { PDFDocument } from 'pdf-lib';
 
 const show = (date: string, cache: number, pagamentoMusicos = 0): Show => ({ id: date, date, time: '20:00', local: 'Bar', tipo: 'Show', cache, numMusicos: 1, consumacao: 0, kmRodados: 0, combustivel: 0, pedagio: 0, roupas: 0, equipamentos: 0, outrosCustos: 0, pagamentoMusicos, realizado: true, cashTracking: false } as unknown as Show);
 
@@ -24,6 +26,27 @@ describe('Relatório financeiro', () => {
     expect(r.insights.ranking?.faturamento.best.label).toMatch(/jan/i);
     expect(r.insights.ranking?.faturamento.worst.label).toMatch(/fev/i);
     expect(r.insights.attention.some(a => /caiu/.test(a))).toBe(true);
+  });
+  it('separa PF da Carreira e resume a ponte de Pró-labore sem duplicá-la', () => {
+    const data = {
+      shows: [show('2026-01-10', 1000)], fixedExpenses: [],
+      expenses: [{ id: 'pf-expense', category: 'equipamentos', description: 'Mercado', amount: 250, date: '2026-01-12', financialContext: 'personal' } as never],
+      generalExpenses: [{ id: 'pf-expense', descricao: 'Mercado', categoria: 'Mercado', valor: 250, data: '2026-01-12', criadoEm: '', financialContext: 'personal' } as never],
+      incomes: [
+        { id: 'bridge', description: 'Pró-labore', amount: 400, date: '2026-01-11', source: 'other', financialContext: 'personal', internalTransfer: true },
+        { id: 'other', description: 'Reembolso', amount: 50, date: '2026-01-12', source: 'other', financialContext: 'personal' },
+      ] as never,
+    };
+    const r = buildFinancialReport(data, reportPeriod('month', { ym: '2026-01' }), [{ id: 'market', name: 'Mercado', color: '#3B82F6' }]);
+    expect(r.kpis.faturamento).toBe(1000);
+    expect(r.kpis.totalGastos).toBe(0);
+    expect(r.personal).toMatchObject({ totalIncome: 450, proLabore: 400, otherIncome: 50, totalExpenses: 250, balance: 200, movementCount: 3 });
+    expect(r.personal.distribution[0]).toMatchObject({ name: 'Mercado', value: 250, pct: 100, color: '#3B82F6' });
+  });
+  it('gera Carreira nas duas primeiras páginas e PF na terceira', async () => {
+    const report = buildFinancialReport({ shows: [], expenses: [], fixedExpenses: [], incomes: [], generalExpenses: [] }, reportPeriod('month', { ym: '2026-01' }));
+    const pdf = await PDFDocument.load(await generateFinancialReportPdf(report, 'Ana').arrayBuffer());
+    expect(pdf.getPageCount()).toBe(3);
   });
 });
 

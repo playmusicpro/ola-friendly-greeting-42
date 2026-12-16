@@ -28,7 +28,8 @@ import { Badge } from '@/components/ui/badge';
 import { MusicianReceiptActions } from '@/components/MusicianReceiptActions';
 import { toast as notify } from 'sonner';
 import StatementImportCenter from '@/components/StatementImportCenter';
-import type { FinancialContext } from '@/types/statementImport';
+import { useFinancialAccount } from '@/contexts/FinancialAccountContext';
+import { financialInputForAccount } from '@/lib/financialAccount';
 
 const Financas = () => {
   const navigate = useNavigate();
@@ -54,16 +55,11 @@ const Financas = () => {
   const [transactionType, setTransactionType] = useState<'deposito' | 'retirada'>('deposito');
 
   const { period, setPeriod } = useFinancePeriod();
-  const [view, setView] = useState<FinancialContext>('career');
-  const contextExpenses = expenses.filter(expense => (expense.financialContext ?? 'career') === view);
-  const contextGeneralExpenses = generalExpenses.filter(expense => (expense.financialContext ?? 'career') === view);
-  const contextIncomes = incomes.filter(income => (income.financialContext ?? 'career') === view);
-  const financialInput = {
-    shows: view === 'career' ? shows : [], expenses: contextExpenses,
-    fixedExpenses: view === 'career' ? fixedExpenses : [], incomes: contextIncomes,
-    goalMovements: view === 'career' ? goalMovements : [], piggyBanks: view === 'career' ? piggyBanks : [],
-    generalExpenses: contextGeneralExpenses, customCategories, includeInternalTransfers: view === 'personal',
-  };
+  const { account: view } = useFinancialAccount();
+  const financialInput = financialInputForAccount({
+    shows, expenses, fixedExpenses, incomes, goalMovements, piggyBanks, generalExpenses, customCategories,
+  }, view);
+  const contextGeneralExpenses = financialInput.generalExpenses;
   const monthly = calculateFinancialPeriod(financialInput, period);
   const periodLabel = financePeriodLabels[period];
   const periodShows = monthly.selectedShows;
@@ -132,23 +128,21 @@ const Financas = () => {
       />
 
       {/* Header */}
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
-        <div><h1 className="text-2xl font-semibold">Finanças</h1><p className="mt-1 text-xs text-muted-foreground">{view === 'career' ? 'Shows, receitas e custos da atividade musical' : 'Receitas e despesas da vida pessoal'}</p></div>
-        <div className="grid grid-cols-2 gap-2" role="group" aria-label="Visão financeira">
-          {(['career', 'personal'] as const).map(value => <Button key={value} size="sm" variant={view === value ? 'default' : 'outline'} aria-pressed={view === value} onClick={() => setView(value)}>{value === 'career' ? 'Carreira' : 'Pessoal (PF)'}</Button>)}
-        </div>
+      <div className="mb-2">
+        <h1 className="text-2xl font-semibold">{view === 'career' ? 'Finanças da Carreira' : 'Finanças Pessoais'}</h1>
+        <p className="mt-1 text-xs text-muted-foreground">{view === 'career' ? 'Shows, receitas e custos da atividade musical' : 'Pró-labore, receitas e despesas da vida pessoal'}</p>
       </div>
 
       {financialErrors.length > 0 && <p role="alert" className="text-sm text-destructive">Alguns dados não carregaram ({financialErrors.join(', ')}). O restante já está atualizado.</p>}
-    {isFinancialLoading ? <p role="status" className="text-muted-foreground">Carregando dados financeiros…</p> : <FinancePeriodOverview input={financialInput} totals={monthly} period={period} onPeriodChange={setPeriod} />}
+    {isFinancialLoading ? <p role="status" className="text-muted-foreground">Carregando dados financeiros…</p> : <FinancePeriodOverview input={financialInput} totals={monthly} period={period} onPeriodChange={setPeriod} account={view} />}
       {view === 'career' && (() => { const pl = calculateProLabore(contextGeneralExpenses, monthly.start, monthly.end); return <section aria-label="Pró-labore" className="dashboard-block p-4"><div className="flex items-center justify-between gap-3"><div><h2 className="text-base font-semibold">Pró-labore</h2><p className="text-xs text-muted-foreground">Calculado automaticamente pelas despesas na categoria Pró-labore · {periodLabel}</p></div><p className="text-2xl font-bold text-gold">{formatCurrency(pl.total)}</p></div><p className="mt-2 text-sm text-muted-foreground">{pl.count ? `Você retirou ${formatCurrency(pl.total)} para si em ${pl.count} ${pl.count === 1 ? 'lançamento' : 'lançamentos'}.` : 'Nenhuma retirada no período. Lance um gasto na categoria Pró-labore para registrar.'}</p></section>; })()}
       <StatementImportCenter context={view} />
       <section className="space-y-6" aria-label="Gestão financeira">
-        <div><h2 className="text-lg font-semibold">Lançamentos e Pagamentos</h2><p className="text-xs text-muted-foreground">{periodLabel}</p></div>
+        <div><h2 className="text-lg font-semibold">{view === 'career' ? 'Lançamentos e Pagamentos' : 'Lançamentos Pessoais'}</h2><p className="text-xs text-muted-foreground">{periodLabel}</p></div>
 
         {/* Gastos Gerais */}
         <div className="space-y-6">
-          <CollapsibleSection
+          {view === 'career' && <CollapsibleSection
             title="Cachês e Pagamentos"
             icon={TrendingUp}
             summary={`${periodShows.length} show(s) · ${formatCurrency(monthly.projecaoCaixa)} a receber`}
@@ -161,10 +155,10 @@ const Financas = () => {
                   <div className="flex flex-wrap items-center gap-2"><Badge variant="outline" className={paid ? 'border-success/40 bg-success/10 text-success' : 'border-gold/40 bg-gold/10 text-gold'}>{paid ? 'Pago' : 'A Receber'}</Badge><Switch checked={paid} aria-label={`Status de recebimento de ${show.title || show.local}`} className={paid ? 'data-[state=checked]:bg-success' : 'data-[state=unchecked]:bg-gold/60'} onCheckedChange={async value => { if (await setShowSettled(show.id, value)) toast({ title: value ? 'Cachê marcado como pago' : 'Cachê voltou para A Receber' }); }} /><Button variant="outline" size="sm" onClick={() => setEditingPayment(show)}>Editar</Button></div></div>
                 {team.map(m => <div key={m.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-secondary/40 p-3 ml-0 sm:ml-4"><div className="min-w-0"><p className="text-sm font-medium break-words">{m.name}{m.instrument ? ` · ${m.instrument}` : ''}</p><p className="text-xs text-muted-foreground">Cachê {formatCurrency(m.cache)}</p></div><div className="flex flex-wrap items-center gap-2"><Badge variant="outline" className={m.paid ? 'border-success/40 bg-success/10 text-success' : 'border-gold/40 bg-gold/10 text-gold'}>{m.paid ? 'Pago' : 'A Pagar'}</Badge><Switch checked={m.paid} aria-label={`Pagamento de ${m.name}`} className={m.paid ? 'data-[state=checked]:bg-success' : 'data-[state=unchecked]:bg-gold/60'} onCheckedChange={async value => { if (m.id && await setMusicianPaid(m.id, value)) toast({ title: value ? `Cachê de ${m.name} lançado nos gastos` : `Cachê de ${m.name} retirado dos gastos` }); }} /><MusicianReceiptActions show={show} musician={m} /><Button size="icon" variant="ghost" className="text-destructive" aria-label={`Excluir cachê de ${m.name}`} onClick={() => setMusicianToDelete(m)}><Trash2 className="h-4 w-4" /></Button></div></div>)}
               </div>); })}
-          </CollapsibleSection>
+          </CollapsibleSection>}
 
           <CollapsibleSection
-            title="Gastos Gerais"
+            title={view === 'career' ? 'Gastos Gerais' : 'Despesas Pessoais'}
             icon={TrendingDown}
             summary={`${filteredExpenses.length} gasto(s) · ${formatCurrency(totalFilteredExpenses)}`}
             actions={<Button className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl gap-2" onClick={() => setShowExpenseForm(true)}><Plus className="h-4 w-4" /><span className="hidden sm:inline">Adicionar Gasto</span><span className="sm:hidden">Gasto</span></Button>}
@@ -222,7 +216,7 @@ const Financas = () => {
             )}
           </CollapsibleSection>
 
-          <CollapsibleSection
+          {view === 'career' && <CollapsibleSection
             title="Despesas Fixas"
             icon={HomeIcon}
             summary={`${fixedExpenses.length} despesa(s) · ${formatCurrency(totalFixas)} no período`}
@@ -254,12 +248,12 @@ const Financas = () => {
                 <span className="text-2xl font-bold text-destructive">{formatCurrency(totalFixas)}</span>
               </div>
             </div>
-          </CollapsibleSection>
+          </CollapsibleSection>}
 
         </div>
 
         {/* Cofrinhos */}
-        <div className="space-y-6">
+        {view === 'career' && <div className="space-y-6">
           <div><h2 className="text-lg font-semibold">Planejamento</h2><p className="text-xs text-muted-foreground">Metas e cofrinhos · saldos atuais para movimentação</p></div>
           <FinancialGoals />
           <Card className="dashboard-block p-4 sm:p-6">
@@ -331,11 +325,11 @@ const Financas = () => {
               </div>
             )}
           </Card>
-        </div>
+        </div>}
 
         <div className="space-y-6">
       {/* DRE Simplificado */}
-      <Card className="dashboard-block p-4 sm:p-6 border-gold/20">
+      {view === 'career' && <Card className="dashboard-block p-4 sm:p-6 border-gold/20">
         <div className="flex items-center gap-3 mb-6">
           <div className="p-3 rounded-xl bg-gold/10">
             <TrendingUp className="h-6 w-6 text-gold" />
@@ -389,15 +383,15 @@ const Financas = () => {
             </div>
           )}
         </div>
-      </Card>
+      </Card>}
 
           <Card className="dashboard-block p-4 sm:p-6">
             <h2 className="text-lg font-semibold">Receitas e análises</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Consulte receitas e relatórios detalhados</p>
+            <p className="mt-1 text-sm text-muted-foreground">{view === 'career' ? 'Consulte receitas e relatórios detalhados' : 'Gerencie entradas PF e veja o resumo por categoria'}</p>
             <div className="mt-5 flex flex-wrap gap-3">
               <Button onClick={() => navigate('/receitas')}>Gerenciar Receitas</Button>
               <Button variant="outline" onClick={() => navigate('/panorama')}>Panorama Visual</Button>
-              <Button variant="outline" onClick={() => navigate('/analises')}>Análise por Evento</Button>
+              {view === 'career' && <Button variant="outline" onClick={() => navigate('/analises')}>Análise por Evento</Button>}
             </div>
           </Card>
         </div>

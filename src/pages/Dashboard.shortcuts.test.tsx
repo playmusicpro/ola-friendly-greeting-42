@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-const mocks = vi.hoisted(() => ({ navigate: vi.fn(), addExpense: vi.fn() }));
+const mocks = vi.hoisted(() => ({ navigate: vi.fn(), addExpense: vi.fn(), account: 'career' as 'career' | 'personal' }));
+vi.mock('@/contexts/FinancialAccountContext', () => ({ useFinancialAccount: () => ({ account: mocks.account, setAccount: vi.fn() }) }));
 vi.mock('react-router-dom', () => ({ useNavigate: () => mocks.navigate }));
 vi.mock('@/hooks/useProfile', () => ({ useProfile: () => ({ profile: { name: 'Ana Silva' } }) }));
 vi.mock('@/hooks/useFinancialData', () => ({ useFinancialData: () => ({ shows: [], expenses: [], fixedExpenses: [], incomes: [], piggyBanks: [], goalMovements: [], addGeneralExpense: mocks.addExpense }) }));
@@ -14,10 +15,10 @@ vi.mock('@/components/FinancialReportDialog', () => ({ default: () => null }));
 vi.mock('@/components/ShowForm', () => ({ ShowForm: () => null }));
 vi.mock('@/components/ExpenseForm', () => ({ ExpenseForm: ({ open, onSubmit }: { open: boolean; onSubmit: (values: unknown) => void }) => open ? <button onClick={() => onSubmit({ descricao: 'Transporte', valor: 50, categoria: 'transporte', data: '2026-12-01' })}>Salvar gasto de teste</button> : null }));
 import Dashboard from './Dashboard';
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => { vi.clearAllMocks(); mocks.account = 'career'; });
 describe('Novos atalhos do painel', () => {
   it('abre Cifras no repertório', () => { render(<Dashboard />); fireEvent.click(screen.getByRole('button', { name: 'Abrir Cifras' })); expect(mocks.navigate).toHaveBeenCalledWith('/repertorio'); });
   it('abre diretamente o Gerador de Flyer', () => { render(<Dashboard />); fireEvent.click(screen.getByRole('button', { name: 'Abrir Gerador de Flyer' })); expect(mocks.navigate).toHaveBeenCalledWith('/flyer'); });
   it('abre o Gerador de Contratos', () => { render(<Dashboard />); fireEvent.click(screen.getByRole('button', { name: 'Abrir Gerador de Contratos' })); expect(mocks.navigate).toHaveBeenCalledWith('/contratos'); });
-  it('mantém lançamento de gasto pelo atalho', () => { render(<Dashboard />); fireEvent.click(screen.getByRole('button', { name: 'Adicionar Gasto' })); fireEvent.click(screen.getByRole('button', { name: 'Salvar gasto de teste' })); expect(mocks.addExpense).toHaveBeenCalledWith({ descricao: 'Transporte', valor: 50, categoria: 'transporte', data: '2026-12-01' }); });
+  it('mantém lançamento de gasto pelo atalho', () => { render(<Dashboard />); fireEvent.click(screen.getByRole('button', { name: 'Adicionar Gasto' })); fireEvent.click(screen.getByRole('button', { name: 'Salvar gasto de teste' })); expect(mocks.addExpense).toHaveBeenCalledWith({ descricao: 'Transporte', valor: 50, categoria: 'transporte', data: '2026-12-01', financialContext: 'career' }); });
 });

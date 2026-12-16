@@ -1,7 +1,8 @@
 import { calculateMonthlyFinancials, showCashReceipts, toISODate } from '@/lib/calculations';
 import { categoryDistribution, type CategorySlice } from '@/lib/dashboardFinancialCharts';
 import type { CustomExpenseCategory } from '@/lib/expenseCategories';
-import type { Show, Expense, FixedExpense, Income, GeneralExpense, PiggyBank } from '@/types';
+import type { Show, Expense, FixedExpense, Income, GeneralExpense, PiggyBank, GoalMovement } from '@/types';
+import { financialInputForAccount, isProLaboreIncome } from '@/lib/financialAccount';
 
 export type ReportKind = 'month' | 'quarter' | 'semester' | 'year' | 'custom';
 export type ReportPeriod = { start: Date; end: Date; label: string };
@@ -35,24 +36,52 @@ export function periodMonths(p: ReportPeriod): Date[] {
 
 export type MonthRow = { month: Date; label: string; receitas: number; despesas: number; lucro: number; margem: number; custosShows: number; fixas: number; avulsas: number; shows: number };
 
+export function buildPersonalReportSummary(input: ReportInput, period: ReportPeriod, custom: CustomExpenseCategory[] = []) {
+  const months = periodMonths(period);
+  const start = toISODate(months[0]);
+  const last = months[months.length - 1];
+  const end = toISODate(new Date(last.getFullYear(), last.getMonth() + 1, 0));
+  const personal = financialInputForAccount({
+    shows: [], expenses: input.expenses, fixedExpenses: [], incomes: input.incomes,
+    generalExpenses: input.generalExpenses, goalMovements: [], piggyBanks: [], customCategories: custom,
+  }, 'personal');
+  const incomes = personal.incomes.filter(income => income.date >= start && income.date <= end);
+  const expenses = personal.generalExpenses.filter(expense => expense.data >= start && expense.data <= end);
+  const totalIncome = round(incomes.reduce((sum, income) => sum + income.amount, 0));
+  const proLabore = round(incomes.filter(isProLaboreIncome).reduce((sum, income) => sum + income.amount, 0));
+  const totalExpenses = round(expenses.reduce((sum, expense) => sum + expense.valor, 0));
+  const personalExpenses = personal.expenses.filter(expense => expense.date >= start && expense.date <= end);
+  const distribution = categoryDistribution([], personalExpenses, [], expenses, start, end, 1, custom).filter(category => category.value > 0).sort((a, b) => b.value - a.value);
+  const distTotal = distribution.reduce((sum, category) => sum + category.value, 0);
+  return {
+    totalIncome, proLabore, otherIncome: round(totalIncome - proLabore), totalExpenses,
+    balance: round(totalIncome - totalExpenses), movementCount: incomes.length + expenses.length,
+    distribution: distribution.map(category => ({ ...category, pct: pct(category.value, distTotal) })),
+  };
+}
+
 export function buildFinancialReport(input: ReportInput, period: ReportPeriod, custom: CustomExpenseCategory[] = []) {
   const months = periodMonths(period);
   const start = toISODate(months[0]);
   const last = months[months.length - 1];
   const end = toISODate(new Date(last.getFullYear(), last.getMonth() + 1, 0));
-  const reserves = { goalMovements: (input.goalMovements ?? []) as never, piggyBanks: input.piggyBanks ?? [] };
+  const career = financialInputForAccount({
+    shows: input.shows, expenses: input.expenses, fixedExpenses: input.fixedExpenses, incomes: input.incomes,
+    generalExpenses: input.generalExpenses, goalMovements: (input.goalMovements ?? []) as GoalMovement[], piggyBanks: input.piggyBanks ?? [], customCategories: custom,
+  }, 'career');
+  const reserves = { goalMovements: career.goalMovements, piggyBanks: career.piggyBanks };
   const rows: MonthRow[] = months.map(m => {
-    const r = calculateMonthlyFinancials(input.shows, input.expenses, input.fixedExpenses, input.incomes, m, reserves);
+    const r = calculateMonthlyFinancials(career.shows, career.expenses, career.fixedExpenses, career.incomes, m, reserves);
     const ms = toISODate(m), me = toISODate(new Date(m.getFullYear(), m.getMonth() + 1, 0));
-    const shows = input.shows.filter(s => s.realizado && s.date >= ms && s.date <= me).length;
+    const shows = career.shows.filter(s => s.realizado && s.date >= ms && s.date <= me).length;
     return { month: m, label: cap(monthName(m, 'short')), receitas: r.faturamentoBruto, despesas: r.totalGastos, lucro: r.lucroLiquidoReal, margem: r.dre.margemFinal, custosShows: r.custosShows, fixas: r.despesasFixas, avulsas: r.saidasAvulsas, shows };
   });
-  const monthly = months.map(m => calculateMonthlyFinancials(input.shows, input.expenses, input.fixedExpenses, input.incomes, m, reserves));
+  const monthly = months.map(m => calculateMonthlyFinancials(career.shows, career.expenses, career.fixedExpenses, career.incomes, m, reserves));
   const sum = (k: keyof (typeof monthly)[number]) => round(monthly.reduce((t, r) => t + (r[k] as number), 0));
   const faturamento = sum('faturamentoBruto'), custosShows = sum('custosShows'), fixas = sum('despesasFixas'), avulsas = sum('saidasAvulsas');
   const margemContribuicao = sum('margemContribuicao'), lucro = sum('lucroLiquidoReal'), aportesMetas = sum('aportesMetas'), aportesCofrinhos = sum('aportesCofrinhos');
   const showsRealizados = rows.reduce((t, r) => t + r.shows, 0);
-  const showReceipts = round(input.shows.flatMap(showCashReceipts).filter(r => r.date >= start && r.date <= end).reduce((t, r) => t + r.amount, 0));
+  const showReceipts = round(career.shows.flatMap(showCashReceipts).filter(r => r.date >= start && r.date <= end).reduce((t, r) => t + r.amount, 0));
   const kpis = {
     showsRealizados, faturamento, custosShows, despesasGeraisFixas: round(fixas + avulsas), fixas, avulsas,
     margemContribuicao, margemContribuicaoPct: pct(margemContribuicao, faturamento), lucro, margemLiquidaPct: pct(lucro, faturamento),
@@ -60,9 +89,10 @@ export function buildFinancialReport(input: ReportInput, period: ReportPeriod, c
     taxaSobraPct: pct(lucro + aportesMetas, faturamento), taxaReservaPct: pct(aportesMetas + aportesCofrinhos, faturamento),
     totalGastos: round(custosShows + fixas + avulsas),
   };
-  const distribution: CategorySlice[] = categoryDistribution(input.shows, input.expenses, input.fixedExpenses, input.generalExpenses, start, end, months.length, custom).filter(c => c.value > 0).sort((a, b) => b.value - a.value);
+  const distribution: CategorySlice[] = categoryDistribution(career.shows, career.expenses, career.fixedExpenses, career.generalExpenses, start, end, months.length, custom).filter(c => c.value > 0).sort((a, b) => b.value - a.value);
   const distTotal = distribution.reduce((t, c) => t + c.value, 0);
-  return { period, rows, kpis, distribution: distribution.map(c => ({ ...c, pct: pct(c.value, distTotal) })), insights: buildInsights(rows, kpis) };
+  const personal = buildPersonalReportSummary(input, period, custom);
+  return { period, rows, kpis, distribution: distribution.map(c => ({ ...c, pct: pct(c.value, distTotal) })), insights: buildInsights(rows, kpis), personal };
 }
 
 export type FinancialReport = ReturnType<typeof buildFinancialReport>;

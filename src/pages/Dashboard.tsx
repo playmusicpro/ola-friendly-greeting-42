@@ -23,9 +23,14 @@ import { OpenInMapsButton } from '@/components/OpenInMapsButton';
 import { ExpenseForm } from '@/components/ExpenseForm';
 import { ShowForm } from '@/components/ShowForm';
 import FinancialReportDialog from '@/components/FinancialReportDialog';
+import FinancialAccountSwitcher from '@/components/FinancialAccountSwitcher';
+import { useFinancialAccount } from '@/contexts/FinancialAccountContext';
+import { financialInputForAccount, isProLaboreIncome } from '@/lib/financialAccount';
+import { calculateFinancialPeriod } from '@/lib/financialPeriod';
 
 export default function Dashboard() {
   const navigate = useNavigate();
+  const { account } = useFinancialAccount();
   const { profile } = useProfile();
   const displayName = profile?.name?.trim() || 'Músico';
   const { nextShow, shows, expenses, fixedExpenses, incomes, piggyBanks, goalMovements, addShow, updateShow, duplicateShow, addGeneralExpense, generalExpenses } = useFinancialData();
@@ -47,9 +52,20 @@ export default function Dashboard() {
   const money = (value: number) => hidden ? PRIVATE_CURRENCY : formatCurrency(value);
   const { showOnboarding, setShowOnboarding, completeOnboarding } = useOnboarding();
   useShowNotifications(shows);
-  const monthly = calculateMonthlyFinancials(shows, expenses, fixedExpenses, incomes, new Date(), { goalMovements, piggyBanks });
+  const accountInput = financialInputForAccount({ shows, expenses, fixedExpenses, incomes, generalExpenses: generalExpenses ?? [], goalMovements, piggyBanks }, account);
+  const careerMonthly = calculateMonthlyFinancials(accountInput.shows, accountInput.expenses, accountInput.fixedExpenses, accountInput.incomes, new Date(), { goalMovements: accountInput.goalMovements, piggyBanks: accountInput.piggyBanks });
+  const accountMonthly = calculateFinancialPeriod(accountInput, 'month');
+  const monthly = account === 'career' ? careerMonthly : accountMonthly;
+  const proLaboreReceived = accountMonthly && account === 'personal'
+    ? accountInput.incomes.filter(income => income.date >= accountMonthly.start && income.date <= accountMonthly.end && isProLaboreIncome(income)).reduce((sum, income) => sum + income.amount, 0)
+    : 0;
   const projection = calculateProjectedRevenue(shows);
-  const details = [
+  const details = account === 'personal' ? [
+    { title: 'Saldo pessoal do mês', hint: 'Receitas pessoais menos despesas pessoais', value: accountMonthly.lucroLiquidoReal },
+    { title: 'Pró-labore recebido', hint: 'Entradas vinculadas à Carreira', value: proLaboreReceived },
+    { title: 'Outras receitas pessoais', hint: 'Receitas PF além do Pró-labore', value: accountMonthly.faturamentoBruto - proLaboreReceived },
+    { title: 'Despesas pessoais', hint: 'Não afetam o lucro dos shows', value: accountMonthly.totalGastos },
+  ] : [
     { title: 'Lucro líquido real', hint: hidden ? 'Entradas menos todos os custos' : `Entradas menos todos os custos · ${formatPercentage(monthly.dre.margemFinal)} de margem`, value: monthly.lucroLiquidoReal },
     { title: 'Faturamento projetado', hint: 'Cachês de shows ainda não realizados', value: projection.faturamentoProjetado },
     { title: 'Projeção de caixa futura', hint: 'Saldo esperado após receber o que falta', value: monthly.projecaoCaixa },
@@ -57,11 +73,14 @@ export default function Dashboard() {
   ];
   return <>
     <Onboarding isOpen={showOnboarding} onComplete={completeOnboarding} onClose={() => setShowOnboarding(false)} />
-    <ExpenseForm open={showExpenseForm} onOpenChange={setShowExpenseForm} onSubmit={data => { void addGeneralExpense(data); }} />
+    <ExpenseForm open={showExpenseForm} onOpenChange={setShowExpenseForm} onSubmit={data => { void addGeneralExpense({ ...data, financialContext: account }); }} />
     <ShowForm open={showEventForm} onOpenChange={setShowEventForm} onSubmit={addShow} />
     <ShowForm open={editingNextShow && !!nextShowRecord} onOpenChange={setEditingNextShow} initialData={nextShowRecord} onSubmit={data => nextShowRecord ? updateShow(nextShowRecord.id, data) : false} />
     <div className="dashboard-content space-y-5">
-      <header className="app-topbar dashboard-topbar"><ProfileAvatar name={displayName} /><h1 className="text-base font-bold min-w-0 truncate">Olá, {displayName.split(' ')[0].toUpperCase()}</h1><Button className="ml-auto shrink-0 text-gold" variant="ghost" size="icon" aria-label={hidden ? 'Mostrar valores' : 'Ocultar valores'} title={hidden ? 'Mostrar valores' : 'Ocultar valores'} aria-pressed={hidden} onClick={() => setHidden(value => !value)}>{hidden ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}</Button></header>
+      <header className="app-topbar dashboard-topbar">
+        <div className="dashboard-topbar-main"><ProfileAvatar name={displayName} /><h1 className="text-base font-bold min-w-0 truncate">Olá, {displayName.split(' ')[0].toUpperCase()}</h1><Button className="ml-auto shrink-0 text-gold" variant="ghost" size="icon" aria-label={hidden ? 'Mostrar valores' : 'Ocultar valores'} title={hidden ? 'Mostrar valores' : 'Ocultar valores'} aria-pressed={hidden} onClick={() => setHidden(value => !value)}>{hidden ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}</Button></div>
+        <FinancialAccountSwitcher />
+      </header>
         <div
           className="next-show-vip"
           data-status={nextShow?.realizado ? 'realizado' : 'agendado'}
@@ -120,18 +139,22 @@ export default function Dashboard() {
           hidden={hidden}
           afterEvents={
             <CollapsibleSection
-              title="Finanças do mês"
+              title={account === 'career' ? 'Finanças do mês' : 'Finanças pessoais do mês'}
               icon={Wallet}
-              summary={<>Saldo disponível · <span className="font-semibold text-gold tabular-nums">{money(monthly.saldoDisponivel)}</span></>}
+              summary={<>{account === 'career' ? 'Saldo disponível' : 'Saldo pessoal'} · <span className="font-semibold text-gold tabular-nums">{money(monthly.saldoDisponivel)}</span></>}
               actions={<Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Abrir Finanças" onClick={() => navigate('/financas')}><ArrowUpRight className="h-4 w-4 text-gold" /></Button>}
               contentClassName="space-y-3"
             >
               <div className="grid grid-cols-2 gap-3">
-                <div className="dashboard-mini-stat"><p className="text-xs text-muted-foreground">Entradas realizadas</p><p className="mt-1 font-semibold tabular-nums text-success">{money(monthly.faturamentoBruto)}</p></div>
-                <div className="dashboard-mini-stat"><p className="text-xs text-muted-foreground">Gastos do mês</p><p className="mt-1 font-semibold tabular-nums text-destructive">{money(monthly.totalGastos)}</p></div>
+                <div className="dashboard-mini-stat"><p className="text-xs text-muted-foreground">{account === 'career' ? 'Entradas realizadas' : 'Pró-labore recebido'}</p><p className="mt-1 font-semibold tabular-nums text-success">{money(account === 'career' ? monthly.faturamentoBruto : proLaboreReceived)}</p></div>
+                <div className="dashboard-mini-stat"><p className="text-xs text-muted-foreground">{account === 'career' ? 'Gastos do mês' : 'Despesas pessoais'}</p><p className="mt-1 font-semibold tabular-nums text-destructive">{money(monthly.totalGastos)}</p></div>
               </div>
+              {account === 'personal' && <div className="dashboard-mini-stat">
+                <p className="text-xs font-medium text-muted-foreground">Resumo por categoria pessoal</p>
+                {accountMonthly.charts.distribution.length === 0 ? <p className="mt-2 text-sm text-muted-foreground">Nenhuma despesa pessoal no mês.</p> : <ul className="mt-2 space-y-1.5">{accountMonthly.charts.distribution.slice(0, 4).map(item => <li key={item.name} className="flex items-center justify-between gap-3 text-xs"><span className="flex min-w-0 items-center gap-2"><i className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: item.color }} aria-hidden="true" /><span className="truncate">{item.name}</span></span><span className="shrink-0 font-medium tabular-nums">{money(item.value)}</span></li>)}</ul>}
+              </div>}
               <Collapsible>
-                <CollapsibleTrigger className="group flex w-full items-center justify-between rounded-lg py-2 text-xs font-medium text-muted-foreground hover:text-foreground">Lucro, projeções e reservas<ChevronDown className="h-4 w-4 transition-transform group-data-[state=open]:rotate-180" /></CollapsibleTrigger>
+                <CollapsibleTrigger className="group flex w-full items-center justify-between rounded-lg py-2 text-xs font-medium text-muted-foreground hover:text-foreground">{account === 'career' ? 'Lucro, projeções e reservas' : 'Detalhes da conta pessoal'}<ChevronDown className="h-4 w-4 transition-transform group-data-[state=open]:rotate-180" /></CollapsibleTrigger>
                 <CollapsibleContent><ul className="divide-y divide-border/60 text-sm">
                   {details.map(item => <li key={item.title} className="flex items-start justify-between gap-3 py-2.5"><div className="min-w-0"><p className="font-medium">{item.title}</p><p className="text-xs text-muted-foreground">{item.hint}</p></div><span className="shrink-0 font-semibold tabular-nums text-gold">{money(item.value)}</span></li>)}
                 </ul></CollapsibleContent>
@@ -146,7 +169,7 @@ export default function Dashboard() {
               <FileBarChart className="collapsible-block-icon" aria-hidden="true" />
               <span className="min-w-0 text-left">
                 <span className="collapsible-block-title">Relatório</span>
-                <span className="collapsible-block-summary">Mês, trimestre, semestre ou ano em PDF</span>
+                <span className="collapsible-block-summary">Carreira + resumo Pessoal (PF) em PDF</span>
               </span>
             </span>
             <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" aria-hidden="true" />

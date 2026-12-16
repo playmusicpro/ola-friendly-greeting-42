@@ -39,6 +39,7 @@ import { AppUsageTracker } from './components/AppUsageTracker';
 import { lazy, Suspense } from 'react';
 import { ThemeProvider } from 'next-themes';
 import AmbientBackground from './components/AmbientBackground';
+import { FinancialAccountProvider } from '@/contexts/FinancialAccountContext';
 const Panorama = lazy(() => import('./pages/Panorama'));
 const Contratos = lazy(() => import('./pages/Contratos'));
 const FlyerGenerator = lazy(() => import('./components/FlyerGenerator'));
@@ -75,6 +76,7 @@ const AppLayout = () => {
   const isDashboard = location.pathname === "/" || location.pathname === "/dashboard";
   const isDashboardPage = isDashboard || location.pathname === "/dashboard";
   return (
+    <FinancialAccountProvider>
     <div className={`min-h-screen flex w-full bg-background ${isDashboard ? "dashboard-stage" : ""}`}>
       <DesktopSidebar />
       {!isDashboard && <MobileHeader />}
@@ -106,6 +108,7 @@ const AppLayout = () => {
       </main>
       <MobileNav />
     </div>
+    </FinancialAccountProvider>
   );
 };
 

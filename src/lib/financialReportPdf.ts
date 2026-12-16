@@ -28,7 +28,7 @@ export function generateFinancialReportPdf(report: FinancialReport, artist: stri
     doc.setFillColor(245, 246, 250); doc.rect(0, 0, W, 24, 'F'); doc.setDrawColor(...GOLD); doc.setLineWidth(0.6); doc.line(0, 24, W, 24);
     let tx = M; try { const h = 11; doc.addImage(PLAY_PRO_LOGO_JPEG, 'JPEG', M, 6.5, h * PLAY_PRO_LOGO_RATIO, h); tx = M + h * PLAY_PRO_LOGO_RATIO + 4; } catch { tx = M; }
     text('PLAY PRO', tx, 11.5, 12, 'bold'); text('Assistente Pessoal de Gerenciamento Artístico', tx, 16.5, 8, 'normal', MUTED);
-    text('Relatório Financeiro', W - M, 11.5, 11, 'bold', INK, { align: 'right' }); text(`Página ${page} de 2`, W - M, 16.5, 8, 'normal', MUTED, { align: 'right' });
+    text('Relatório Financeiro', W - M, 11.5, 11, 'bold', INK, { align: 'right' }); text(`Página ${page} de 3`, W - M, 16.5, 8, 'normal', MUTED, { align: 'right' });
   };
   const footer = () => { doc.setDrawColor(225, 228, 235); doc.setLineWidth(0.2); doc.line(M, 284, W - M, 284); text(`Gerado em ${new Date().toLocaleDateString('pt-BR')} pelo Play Pro com base nos dados registrados pelo artista. Valores sujeitos à qualidade dos lançamentos.`, M, 289, 6.8, 'normal', MUTED); };
   const k = report.kpis, ins = report.insights;
@@ -157,6 +157,48 @@ export function generateFinancialReportPdf(report: FinancialReport, artist: stri
   const shown = allLines.slice(0, maxLines);
   doc.setFillColor(247, 248, 251); doc.setDrawColor(225, 228, 235); doc.roundedRect(M, y - 1, CW, shown.length * 3.6 + 5, 2, 2, 'FD');
   color(INK); doc.text(shown, M + 4, y + 3.2, { lineHeightFactor: 1.2 });
+  footer();
+
+  // Página 3: resumo executivo da conta Pessoal (PF), separado da operação artística.
+  const pf = report.personal;
+  doc.addPage(); header(3); y = 33;
+  text(artist, M, y, 15, 'bold'); y += 5.5;
+  text(`Período analisado: ${report.period.label}`, M, y, 9, 'normal', MUTED); y += 7;
+  y = section('Resumo executivo — Conta Pessoal (PF)', y);
+  const personalSummary = pf.movementCount === 0
+    ? 'Nenhuma movimentação pessoal registrada no período. As entradas vinculadas de Pró-labore e os gastos PF aparecerão aqui.'
+    : `A conta Pessoal recebeu ${brl(pf.totalIncome)}, sendo ${brl(pf.proLabore)} via Pró-labore vinculado à Carreira. Após ${brl(pf.totalExpenses)} em despesas pessoais, o saldo do período é ${brl(pf.balance)}.`;
+  doc.setFillColor(250, 247, 238); doc.setDrawColor(232, 220, 186); doc.roundedRect(M, y, CW, 25, 2, 2, 'FD');
+  para(personalSummary, M + 4, y + 7, CW - 8, 9, 4); y += 31;
+  y = section('Indicadores pessoais', y);
+  const personalTiles: [string, string, RGB?][] = [
+    ['Receitas pessoais', brl(pf.totalIncome), GREEN], ['Pró-labore recebido', brl(pf.proLabore), GOLD], ['Outras receitas PF', brl(pf.otherIncome), GREEN],
+    ['Despesas pessoais', brl(pf.totalExpenses), RED], ['Saldo pessoal do período', brl(pf.balance), pf.balance >= 0 ? GREEN : RED], ['Movimentações PF', String(pf.movementCount)],
+  ];
+  const personalCols = 3, personalTileW = (CW - 2 * 3) / personalCols, personalTileH = 18;
+  personalTiles.forEach(([label, value, c], i) => {
+    const x = M + (i % personalCols) * (personalTileW + 3), ty = y + Math.floor(i / personalCols) * (personalTileH + 3);
+    doc.setFillColor(255, 255, 255); doc.setDrawColor(225, 228, 235); doc.roundedRect(x, ty, personalTileW, personalTileH, 1.6, 1.6, 'FD');
+    text(label, x + 3, ty + 5.5, 7, 'normal', MUTED);
+    doc.setFont('helvetica', 'bold'); let size = 10; doc.setFontSize(size); while (doc.getTextWidth(value) > personalTileW - 6 && size > 7) { size -= 0.5; doc.setFontSize(size); }
+    text(value, x + 3, ty + 13, size, 'bold', c ?? INK);
+  });
+  y += 2 * (personalTileH + 3) + 6;
+  y = section('Despesas pessoais por categoria', y);
+  if (!pf.distribution.length) {
+    y = para('Nenhuma despesa pessoal registrada no período.', M, y + 2, CW, 8.5, 1, MUTED) + 4;
+  } else {
+    text('Categoria', M, y, 7.5, 'bold', MUTED); text('% das despesas', M + 105, y, 7.5, 'bold', MUTED); text('Valor', W - M, y, 7.5, 'bold', MUTED, { align: 'right' }); y += 5;
+    pf.distribution.slice(0, 12).forEach(category => {
+      doc.setFillColor(...hexOrHsl(category.color)); doc.circle(M + 1.5, y - 1.2, 1.5, 'F');
+      text(category.name, M + 6, y, 8.5); text(pc(category.pct), M + 105, y, 8.5, 'normal', MUTED); text(brl(category.value), W - M, y, 8.5, 'normal', INK, { align: 'right' }); y += 5;
+    });
+    y += 4;
+  }
+  const integrityY = Math.min(248, Math.max(y + 4, 218));
+  doc.setFillColor(247, 248, 251); doc.setDrawColor(225, 228, 235); doc.roundedRect(M, integrityY, CW, 28, 2, 2, 'FD');
+  text('Integridade entre as contas', M + 4, integrityY + 7, 9, 'bold', GOLD);
+  para('A entrada de Pró-labore aparece em PF sem ser somada novamente ao faturamento consolidado. Despesas pessoais não alteram margem de contribuição nem lucro líquido dos shows.', M + 4, integrityY + 13, CW - 8, 8.3, 3, MUTED);
   footer();
   return doc.output('blob');
 }

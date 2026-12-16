@@ -26,16 +26,19 @@ import {
 } from "@/components/ui/alert-dialog";
 import StatCard from "@/components/StatCard";
 import { formatDateBR } from "@/lib/dateUtils";
+import { useFinancialAccount } from "@/contexts/FinancialAccountContext";
 
 const Receitas = () => {
   const { incomes, addIncome, updateIncome, deleteIncome } = useFinancialData();
+  const { account } = useFinancialAccount();
+  const contextIncomes = incomes.filter(income => (income.financialContext ?? 'career') === account);
   const { toast } = useToast();
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingIncome, setEditingIncome] = useState<Income | undefined>();
   const [incomeToDelete, setIncomeToDelete] = useState<string | null>(null);
 
   const handleAddIncome = (incomeData: Omit<Income, 'id'>) => {
-    addIncome(incomeData);
+    addIncome({ ...incomeData, financialContext: account });
     toast({
       title: "Receita adicionada!",
       description: "A receita foi registrada com sucesso.",
@@ -45,7 +48,7 @@ const Receitas = () => {
 
   const handleUpdateIncome = (incomeData: Omit<Income, 'id'>) => {
     if (editingIncome) {
-      updateIncome(editingIncome.id, incomeData);
+      updateIncome(editingIncome.id, { ...incomeData, financialContext: editingIncome.financialContext ?? account });
       toast({
         title: "Receita atualizada!",
         description: "As alterações foram salvas com sucesso.",
@@ -93,9 +96,9 @@ const Receitas = () => {
     }
   };
 
-  const totalIncome = incomes.reduce((sum, income) => sum + income.amount, 0);
-  const lessonsTotal = incomes.filter(i => i.source === 'lessons').reduce((sum, i) => sum + i.amount, 0);
-  const freelanceTotal = incomes.filter(i => i.source === 'freelance').reduce((sum, i) => sum + i.amount, 0);
+  const totalIncome = contextIncomes.reduce((sum, income) => sum + income.amount, 0);
+  const lessonsTotal = contextIncomes.filter(i => i.source === 'lessons').reduce((sum, i) => sum + i.amount, 0);
+  const freelanceTotal = contextIncomes.filter(i => i.source === 'freelance').reduce((sum, i) => sum + i.amount, 0);
 
   return (
     <div className="space-y-6">
@@ -103,10 +106,10 @@ const Receitas = () => {
       <div className="flex items-center justify-between mb-2">
         <div>
           <h1 className="text-4xl font-bold mb-3 bg-gradient-to-r from-success to-primary bg-clip-text text-transparent">
-            Outras Receitas
+            {account === 'career' ? 'Outras Receitas' : 'Receitas Pessoais'}
           </h1>
           <p className="text-muted-foreground text-lg">
-            Gerencie suas fontes de renda além dos shows
+            {account === 'career' ? 'Gerencie suas fontes de renda além dos shows' : 'Acompanhe Pró-labore e outras entradas da conta PF'}
           </p>
         </div>
         <Button 
@@ -127,21 +130,21 @@ const Receitas = () => {
           title="Total de Receitas"
           value={formatCurrency(totalIncome)}
           icon={DollarSign}
-          trend="Receitas além dos shows"
+          trend={account === 'career' ? 'Receitas além dos shows' : 'Entradas registradas na conta PF'}
           variant="default"
         />
         <StatCard
           title="Aulas de Música"
           value={formatCurrency(lessonsTotal)}
           icon={GraduationCap}
-          trend={`${incomes.filter(i => i.source === 'lessons').length} aula(s)`}
+          trend={`${contextIncomes.filter(i => i.source === 'lessons').length} aula(s)`}
           variant="gold"
         />
         <StatCard
           title="Freelance"
           value={formatCurrency(freelanceTotal)}
           icon={Briefcase}
-          trend={`${incomes.filter(i => i.source === 'freelance').length} trabalho(s)`}
+          trend={`${contextIncomes.filter(i => i.source === 'freelance').length} trabalho(s)`}
           variant="default"
         />
       </div>
@@ -150,17 +153,17 @@ const Receitas = () => {
       <div className="space-y-5">
         <div className="flex items-center justify-between">
           <h2 className="text-2xl font-semibold text-gold">Histórico de Receitas</h2>
-          <p className="text-sm text-muted-foreground">{incomes.length} receita(s) cadastrada(s)</p>
+          <p className="text-sm text-muted-foreground">{contextIncomes.length} receita(s) cadastrada(s)</p>
         </div>
         
-        {incomes.length === 0 ? (
+        {contextIncomes.length === 0 ? (
           <Card className="p-12 text-center">
             <DollarSign className="h-16 w-16 mx-auto mb-4 text-muted-foreground opacity-30" />
             <h3 className="text-xl font-semibold mb-2 text-muted-foreground">
               Nenhuma receita cadastrada
             </h3>
             <p className="text-muted-foreground mb-6">
-              Adicione suas fontes de renda além dos shows
+              {account === 'career' ? 'Adicione suas fontes de renda além dos shows' : 'Adicione uma receita pessoal ou aguarde uma ponte de Pró-labore da Carreira'}
             </p>
             <Button onClick={() => setIsFormOpen(true)} className="bg-success hover:bg-success/90">
               <Plus className="h-4 w-4 mr-2" />
@@ -169,7 +172,7 @@ const Receitas = () => {
           </Card>
         ) : (
           <div className="grid gap-4">
-            {incomes.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()).map((income) => {
+            {[...contextIncomes].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()).map((income) => {
               const SourceIcon = getSourceIcon(income.source);
               
               return (
@@ -186,6 +189,7 @@ const Receitas = () => {
                           <Badge variant="outline" className="border-success/30 text-success">
                             {getSourceLabel(income.source)}
                           </Badge>
+                          {income.internalTransfer && <Badge variant="outline" className="border-gold/30 text-gold">Pró-labore · Carreira</Badge>}
                           {income.importBatchId && <Badge variant="outline" className="border-gold/30 text-gold">Importado · gerencie pelo lote</Badge>}
                         </div>
                         

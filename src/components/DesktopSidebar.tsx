@@ -10,6 +10,7 @@ import { useNavigate } from "react-router-dom";
 import ModuleArtwork from "@/components/ModuleArtwork";
 import InstallAppDialog from "@/components/InstallAppDialog";
 import { Smartphone } from "lucide-react";
+import FinancialAccountSwitcher from "@/components/FinancialAccountSwitcher";
 
 const DesktopSidebar = () => {
   const { isAdmin } = useAdmin();
@@ -48,6 +49,7 @@ const DesktopSidebar = () => {
             Play Pro
           </h1>
         </div>
+        <div className="px-4 pt-4"><FinancialAccountSwitcher sidebar /></div>
         <nav className="flex-1 px-3 py-6 space-y-1">
           <div className="mb-2 px-4">
             <p className="text-xs uppercase tracking-wider text-gold/60 font-semibold">Menu Principal</p>
