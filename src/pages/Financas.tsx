@@ -27,6 +27,8 @@ import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
 import { MusicianReceiptActions } from '@/components/MusicianReceiptActions';
 import { toast as notify } from 'sonner';
+import StatementImportCenter from '@/components/StatementImportCenter';
+import type { FinancialContext } from '@/types/statementImport';
 
 const Financas = () => {
   const navigate = useNavigate();
@@ -52,13 +54,22 @@ const Financas = () => {
   const [transactionType, setTransactionType] = useState<'deposito' | 'retirada'>('deposito');
 
   const { period, setPeriod } = useFinancePeriod();
-  const financialInput = { shows, expenses, fixedExpenses, incomes, goalMovements, piggyBanks, generalExpenses, customCategories };
+  const [view, setView] = useState<FinancialContext>('career');
+  const contextExpenses = expenses.filter(expense => (expense.financialContext ?? 'career') === view);
+  const contextGeneralExpenses = generalExpenses.filter(expense => (expense.financialContext ?? 'career') === view);
+  const contextIncomes = incomes.filter(income => (income.financialContext ?? 'career') === view);
+  const financialInput = {
+    shows: view === 'career' ? shows : [], expenses: contextExpenses,
+    fixedExpenses: view === 'career' ? fixedExpenses : [], incomes: contextIncomes,
+    goalMovements: view === 'career' ? goalMovements : [], piggyBanks: view === 'career' ? piggyBanks : [],
+    generalExpenses: contextGeneralExpenses, customCategories, includeInternalTransfers: view === 'personal',
+  };
   const monthly = calculateFinancialPeriod(financialInput, period);
   const periodLabel = financePeriodLabels[period];
   const periodShows = monthly.selectedShows;
   const totalFixas = monthly.despesasFixas;
   const [category, setCategory] = useState("todos");
-  const filteredExpenses = generalExpenses.filter(exp => exp.data >= monthly.start && exp.data <= monthly.end && (category === "todos" || exp.categoria === category));
+  const filteredExpenses = contextGeneralExpenses.filter(exp => exp.data >= monthly.start && exp.data <= monthly.end && (category === "todos" || exp.categoria === category));
   const totalFilteredExpenses = filteredExpenses.reduce((sum, exp) => sum + exp.valor, 0);
   const totalPiggyBanks = piggyBanks.reduce((sum, pb) => sum + pb.valorAtual, 0);
   const dre = monthly.dre;
@@ -87,7 +98,8 @@ const Financas = () => {
         onOpenChange={(open) => { setShowExpenseForm(open); if (!open) setEditingExpense(undefined); }}
         initialData={editingExpense}
         onSubmit={async (data) => {
-          const ok = editingExpense ? await updateGeneralExpense(editingExpense.id, data) : await addGeneralExpense(data);
+          const payload = { ...data, financialContext: editingExpense?.financialContext ?? view };
+          const ok = editingExpense ? await updateGeneralExpense(editingExpense.id, payload) : await addGeneralExpense(payload);
           if (ok === false) return;
           toast({ title: editingExpense ? "Gasto atualizado!" : "Gasto registrado!", description: "O gasto foi salvo com sucesso." });
           setEditingExpense(undefined);
@@ -120,15 +132,17 @@ const Financas = () => {
       />
 
       {/* Header */}
-      <div className="mb-2">
-        <h1 className="text-2xl font-semibold mb-2">
-          Finanças
-        </h1>
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
+        <div><h1 className="text-2xl font-semibold">Finanças</h1><p className="mt-1 text-xs text-muted-foreground">{view === 'career' ? 'Shows, receitas e custos da atividade musical' : 'Receitas e despesas da vida pessoal'}</p></div>
+        <div className="grid grid-cols-2 gap-2" role="group" aria-label="Visão financeira">
+          {(['career', 'personal'] as const).map(value => <Button key={value} size="sm" variant={view === value ? 'default' : 'outline'} aria-pressed={view === value} onClick={() => setView(value)}>{value === 'career' ? 'Carreira' : 'Pessoal (PF)'}</Button>)}
+        </div>
       </div>
 
       {financialErrors.length > 0 && <p role="alert" className="text-sm text-destructive">Alguns dados não carregaram ({financialErrors.join(', ')}). O restante já está atualizado.</p>}
     {isFinancialLoading ? <p role="status" className="text-muted-foreground">Carregando dados financeiros…</p> : <FinancePeriodOverview input={financialInput} totals={monthly} period={period} onPeriodChange={setPeriod} />}
-      {(() => { const pl = calculateProLabore(generalExpenses, monthly.start, monthly.end); return <section aria-label="Pró-labore" className="dashboard-block p-4"><div className="flex items-center justify-between gap-3"><div><h2 className="text-base font-semibold">Pró-labore</h2><p className="text-xs text-muted-foreground">Calculado automaticamente pelas despesas na categoria Pró-labore · {periodLabel}</p></div><p className="text-2xl font-bold text-gold">{formatCurrency(pl.total)}</p></div><p className="mt-2 text-sm text-muted-foreground">{pl.count ? `Você retirou ${formatCurrency(pl.total)} para si em ${pl.count} ${pl.count === 1 ? 'lançamento' : 'lançamentos'}.` : 'Nenhuma retirada no período. Lance um gasto na categoria Pró-labore para registrar.'}</p></section>; })()}
+      {view === 'career' && (() => { const pl = calculateProLabore(contextGeneralExpenses, monthly.start, monthly.end); return <section aria-label="Pró-labore" className="dashboard-block p-4"><div className="flex items-center justify-between gap-3"><div><h2 className="text-base font-semibold">Pró-labore</h2><p className="text-xs text-muted-foreground">Calculado automaticamente pelas despesas na categoria Pró-labore · {periodLabel}</p></div><p className="text-2xl font-bold text-gold">{formatCurrency(pl.total)}</p></div><p className="mt-2 text-sm text-muted-foreground">{pl.count ? `Você retirou ${formatCurrency(pl.total)} para si em ${pl.count} ${pl.count === 1 ? 'lançamento' : 'lançamentos'}.` : 'Nenhuma retirada no período. Lance um gasto na categoria Pró-labore para registrar.'}</p></section>; })()}
+      <StatementImportCenter context={view} />
       <section className="space-y-6" aria-label="Gestão financeira">
         <div><h2 className="text-lg font-semibold">Lançamentos e Pagamentos</h2><p className="text-xs text-muted-foreground">{periodLabel}</p></div>
 

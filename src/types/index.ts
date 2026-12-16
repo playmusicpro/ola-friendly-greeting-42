@@ -69,6 +69,9 @@ export interface Expense {
   description: string;
   amount: number;
   date: string;
+  financialContext?: 'career' | 'personal';
+  importBatchId?: string;
+  internalTransfer?: boolean;
 }
 
 export interface FixedExpense {
@@ -125,6 +128,9 @@ export interface Income {
   date: string;
   category?: string;
   source: 'lessons' | 'freelance' | 'other';
+  financialContext?: 'career' | 'personal';
+  importBatchId?: string;
+  internalTransfer?: boolean;
 }
 
 export interface NotificationSettings {
@@ -240,6 +246,9 @@ export interface GeneralExpense {
   valor: number;
   data: string;
   criadoEm: string;
+  financialContext?: 'career' | 'personal';
+  importBatchId?: string;
+  internalTransfer?: boolean;
 }
 
 export interface PiggyBank {

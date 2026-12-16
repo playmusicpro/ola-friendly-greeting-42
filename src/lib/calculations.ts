@@ -65,7 +65,7 @@ export function calculateDRE(
   incomes?: Income[]
 ): DRE {
   const receitaBruta = shows.reduce((sum, show) => sum + show.cache, 0);
-  const receitaOutras = incomes ? incomes.reduce((sum, income) => sum + income.amount, 0) : 0;
+  const receitaOutras = incomes ? incomes.filter(income => !income.internalTransfer).reduce((sum, income) => sum + income.amount, 0) : 0;
   
   const custosDirectos = shows.reduce((sum, show) => {
     const calc = calculateShow(show);
@@ -313,7 +313,7 @@ export function calculateGoalProgress(
     .reduce((sum, s) => sum + calculateShow(s).faturamentoReal, 0);
 
   const outrasReceitas = incomes
-    .filter((i) => inRange(i.date, start, end))
+    .filter((i) => inRange(i.date, start, end) && !i.internalTransfer)
     .reduce((sum, i) => sum + i.amount, 0);
 
   const realizado = goal.saldoAjuste !== undefined ? Math.max(0, goal.saldoAjuste) : faturamentoShows + outrasReceitas;
@@ -411,7 +411,8 @@ export function calculateMonthlyFinancials(shows: Show[], expenses: Expense[], f
   const monthShows = shows.filter(s => inRange(s.date, start, end));
   const monthExpenses = expenses.filter(e => inRange(e.date, start, end) && e.origin !== 'team_payment');
   const activeFixed = fixedExpenses.filter(e => e.active !== false);
-  const monthIncome = incomes.filter(i => inRange(i.date, start, end));
+  // A entrada PF da ponte de Pró-labore não é faturamento novo no consolidado.
+  const monthIncome = incomes.filter(i => inRange(i.date, start, end) && !i.internalTransfer);
   const roundMoney = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100;
   // Cachês individuais pagos (origin musician:*) são custo direto do show, não saída avulsa.
   const isMusicianPayment = (e: Expense) => !!e.origin?.startsWith('musician:');

@@ -71,6 +71,9 @@ const toGeneralExpense = (r: any): GeneralExpense => ({
   valor: num(r.valor),
   data: r.data,
   criadoEm: r.created_at,
+  financialContext: r.financial_context === 'personal' ? 'personal' : 'career',
+  importBatchId: r.import_batch_id ?? undefined,
+  internalTransfer: !!r.internal_transfer,
 });
 
 const toExpense = (r: any): Expense => ({
@@ -82,6 +85,9 @@ const toExpense = (r: any): Expense => ({
   description: r.descricao,
   amount: num(r.valor),
   date: r.data,
+  financialContext: r.financial_context === 'personal' ? 'personal' : 'career',
+  importBatchId: r.import_batch_id ?? undefined,
+  internalTransfer: !!r.internal_transfer,
 });
 
 const toFixedExpense = (r: any): FixedExpense => ({
@@ -100,6 +106,9 @@ const toIncome = (r: any): Income => ({
   date: r.data,
   category: r.categoria ?? undefined,
   source: r.source,
+  financialContext: r.financial_context === 'personal' ? 'personal' : 'career',
+  importBatchId: r.import_batch_id ?? undefined,
+  internalTransfer: !!r.internal_transfer,
 });
 
 const fromIncome = (i: Omit<Income, 'id'>, userId: string) => ({
@@ -109,6 +118,7 @@ const fromIncome = (i: Omit<Income, 'id'>, userId: string) => ({
   data: i.date,
   categoria: i.category ?? null,
   source: i.source,
+  financial_context: i.financialContext ?? 'career',
 });
 
 const toEvent = (r: any): Event => ({
@@ -625,6 +635,7 @@ export function useFinancialData() {
         categoria: data.categoria,
         valor: data.valor,
         data: data.data,
+        financial_context: data.financialContext ?? 'career',
       }));
     }, 'expenses');
 
@@ -635,6 +646,7 @@ export function useFinancialData() {
         categoria: data.categoria,
         valor: data.valor,
         data: data.data,
+        financial_context: data.financialContext ?? 'career',
       }).eq('id', id).eq('user_id', ownerId));
     }, 'expenses');
 

@@ -53,7 +53,7 @@ export function buildDashboardFinancialCharts(shows: Show[], expenses: Expense[]
   const trend = range === 'month'
     ? Array.from({ length: new Date(reference.getFullYear(), reference.getMonth() + 1, 0).getDate() }, (_, i) => {
       const day = toISODate(new Date(reference.getFullYear(), reference.getMonth(), i + 1));
-      const receitas = shows.flatMap(showCashReceipts).filter(row => row.date === day).reduce((sum, row) => sum + row.amount, 0) + incomes.filter(row => row.date === day).reduce((sum, row) => sum + row.amount, 0);
+      const receitas = shows.flatMap(showCashReceipts).filter(row => row.date === day).reduce((sum, row) => sum + row.amount, 0) + incomes.filter(row => row.date === day && !row.internalTransfer).reduce((sum, row) => sum + row.amount, 0);
       const despesas = shows.flatMap(showCashCosts).filter(row => row.date === day).reduce((sum, row) => sum + row.amount, 0) + expenses.filter(row => row.date === day && row.origin !== 'team_payment').reduce((sum, row) => sum + row.amount, 0) + fixed.filter(f => f.active !== false && Math.min(f.dueDay, new Date(reference.getFullYear(), reference.getMonth() + 1, 0).getDate()) === i + 1).reduce((sum, row) => sum + row.amount, 0);
       return { label: String(i + 1).padStart(2, '0'), receitas, despesas };
     })

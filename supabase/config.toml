@@ -4,3 +4,6 @@ verify_jwt = false
 
 [functions.mp-checkout]
 verify_jwt = false
+
+[functions.statement-import]
+verify_jwt = false

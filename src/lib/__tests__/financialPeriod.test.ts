@@ -23,6 +23,15 @@ describe('Regras de recebimento por show', () => {
     const r = run([], { expenses: [{ id: 'e', category: 'equipamentos', description: 'X', amount: 100, date: '2026-12-02' }] });
     expect([r.lucroLiquidoReal, r.dre.margemFinal]).toEqual([-100, 0]);
   });
+  it('não soma a entrada PF da ponte de Pró-labore no consolidado', () => {
+    const incomes = [{ id: 'pf', description: 'Pró-labore', amount: 500, date: '2026-12-05', source: 'other' as const, financialContext: 'personal' as const, internalTransfer: true }];
+    const consolidated = run([], { incomes,
+      expenses: [{ id: 'career', category: 'equipamentos', description: 'Pró-labore', amount: 500, date: '2026-12-05', financialContext: 'career', internalTransfer: true }],
+      generalExpenses: [{ id: 'career', descricao: 'Pró-labore', categoria: 'prolabore', valor: 500, data: '2026-12-05', criadoEm: '', financialContext: 'career', internalTransfer: true }] });
+    expect([consolidated.faturamentoBruto, consolidated.totalGastos, consolidated.lucroLiquidoReal]).toEqual([0, 500, -500]);
+    const pf = calculateFinancialPeriod({ shows: [], expenses: [], generalExpenses: [], fixedExpenses: [], goalMovements: [], piggyBanks: [], includeInternalTransfers: true, incomes }, 'month', ref);
+    expect(pf.faturamentoBruto).toBe(500);
+  });
   it('reserva de emergência entra em Reservas e o donut bate com Custos Totais', () => {
     const r = run([], { expenses: [{ id: 'e', category: 'equipamentos', description: 'R', amount: 200, date: '2026-12-02' }], generalExpenses: [{ id: 'e', categoria: 'RESERVA DE EMERGÊNCIA', descricao: 'R', valor: 200, data: '2026-12-02', criadoEm: '' }] });
     expect(r.reservas).toBe(200);

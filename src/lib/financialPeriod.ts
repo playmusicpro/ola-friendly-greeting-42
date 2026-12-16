@@ -9,6 +9,8 @@ export type FinancialPeriodInput = {
   shows: Show[]; expenses: Expense[]; generalExpenses: GeneralExpense[]; fixedExpenses: FixedExpense[];
   incomes: Income[]; goalMovements: GoalMovement[]; piggyBanks: PiggyBank[];
   customCategories?: CustomExpenseCategory[];
+  /** Visões PF exibem a entrada da ponte; o consolidado a exclui para não duplicar a saída de Pró-labore. */
+  includeInternalTransfers?: boolean;
 };
 const cents = (value: number) => Math.round((value + Number.EPSILON) * 100);
 const sum = (values: number[]) => values.reduce((total, value) => total + cents(value), 0) / 100;
@@ -49,7 +51,7 @@ export function calculateFinancialPeriod(input: FinancialPeriodInput, period: Fi
     }
   }
   const outflows = [...costs.map(row => ({ ...row, direct: true })), ...expenseRows, ...fixedRows].filter(row => inRange(row.date));
-  const inflows = [...receipts, ...incomes.map(i => ({ date: i.date, amount: i.amount }))].filter(row => inRange(row.date));
+  const inflows = [...receipts, ...incomes.filter(i => input.includeInternalTransfers || !i.internalTransfer).map(i => ({ date: i.date, amount: i.amount }))].filter(row => inRange(row.date));
   const faturamentoBruto = sum(inflows.map(r => r.amount));
   const totalGastos = sum(outflows.map(r => r.amount));
   const projecaoCaixa = sum(selectedShows.map(showOutstanding));
