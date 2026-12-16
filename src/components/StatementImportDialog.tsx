@@ -152,7 +152,7 @@ export default function StatementImportDialog({ open, onOpenChange, defaultConte
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="text-xs text-muted-foreground">Linha {item.lineNumber}</span>
                           {item.direction === 'in' ? <Badge className="bg-success/10 text-success"><ArrowDownLeft className="mr-1 h-3 w-3" />Entrada</Badge> : <Badge variant="destructive"><ArrowUpRight className="mr-1 h-3 w-3" />Saída</Badge>}
-                          {item.ownTransfer && <Badge variant="outline" className="border-gold/40 text-gold">Conta própria · ponte vinculada</Badge>}
+                          {item.ownTransfer && item.direction === 'out' && <Badge variant="outline" className="border-gold/40 text-gold">Conta própria · ponte vinculada</Badge>}
                           {item.duplicate && <Badge variant="outline" className="border-gold/40 text-gold">Possível duplicata</Badge>}
                           {item.match && <Badge variant="outline" className="border-primary/40 text-primary">Possível correspondência manual</Badge>}
                         </div>

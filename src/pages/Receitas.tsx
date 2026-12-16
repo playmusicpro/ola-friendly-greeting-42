@@ -186,6 +186,7 @@ const Receitas = () => {
                           <Badge variant="outline" className="border-success/30 text-success">
                             {getSourceLabel(income.source)}
                           </Badge>
+                          {income.importBatchId && <Badge variant="outline" className="border-gold/30 text-gold">Importado · gerencie pelo lote</Badge>}
                         </div>
                         
                         <div className="flex flex-wrap gap-4 text-sm text-muted-foreground">
@@ -210,6 +211,8 @@ const Receitas = () => {
                       <Button
                         variant="ghost"
                         size="icon"
+                        disabled={!!income.importBatchId}
+                        title={income.importBatchId ? 'Use o desfazimento do lote em Finanças' : 'Editar receita'}
                         onClick={() => handleEditClick(income)}
                         className="hover:bg-success/10 hover:text-success"
                       >
@@ -218,6 +221,8 @@ const Receitas = () => {
                       <Button
                         variant="ghost"
                         size="icon"
+                        disabled={!!income.importBatchId}
+                        title={income.importBatchId ? 'Use o desfazimento do lote em Finanças' : 'Excluir receita'}
                         onClick={() => setIncomeToDelete(income.id)}
                         className="hover:bg-destructive/10 hover:text-destructive"
                       >

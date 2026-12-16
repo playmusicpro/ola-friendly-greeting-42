@@ -24,12 +24,12 @@ const compactText = (value: string) => value.replace(/\s+/g, " ").trim();
 export function parseStatementDate(raw: string): string | null {
   const value = raw.trim();
   let year: number, month: number, day: number;
-  let match = value.match(/^(\d{4})[-/]?(\d{2})[-/]?(\d{2})/);
-  if (match) [, year, month, day] = match.map(Number) as unknown as [string, number, number, number];
+  const match = value.match(/^(\d{4})[-/]?(\d{2})[-/]?(\d{2})/);
+  if (match) { year = Number(match[1]); month = Number(match[2]); day = Number(match[3]); }
   else {
-    match = value.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
-    if (!match) return null;
-    day = Number(match[1]); month = Number(match[2]); year = Number(match[3]);
+    const matchBr = value.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
+    if (!matchBr) return null;
+    day = Number(matchBr[1]); month = Number(matchBr[2]); year = Number(matchBr[3]);
   }
   const date = new Date(Date.UTC(year, month - 1, day));
   if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return null;
